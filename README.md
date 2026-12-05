@@ -212,10 +212,10 @@ To take it live, follow [Deploying JOIN TES](docs/deploying-recruitment.md): the
 
 **Team reviewers.** Members of the operations, technical, design and promotions teams, and mentors, can help review without being admins. An admin adds them under **Team access** with their name, email, teams (one or more) and year. The dashboard creates the account with a temporary password and shows it once; send it to them privately, and they change it under **Password**. A reviewer:
 
-- sees only applicants in an earlier year than their own, never batchmates or seniors. From 3rd year up that is every junior applicant, whatever team they chose (a 3rd year sees all 1st and 2nd years). A 2nd year sees only 1st years who chose one of their teams;
+- sees every applicant in an earlier year than their own, whatever team they chose, and never batchmates or seniors (a 3rd year sees all 1st and 2nd years; a 2nd year sees all 1st years). Their teams only label them;
 - can set the status, scores and notes of those applications and open their resumes, and nothing else: no other dashboard page, no deleting, no email or AI reruns.
 
-The database enforces this (`can_review_application()`, from the `20261205000000_team_reviewers` migration and extended to several teams in `20261205100000_reviewer_teams` and to mentors in `20261205200000_mentor_reviewers`), not just the pages. Update a reviewer's year each academic year from their page under Team access; removing them deletes their login and keeps their reviews. Applications from before the multiple-roles form store no team, so 2nd-year reviewers never see those. Adding reviewers needs `SUPABASE_SECRET_KEY` on the server.
+The database enforces this (`can_review_application()`, from the `20261205000000_team_reviewers` migration and extended to several teams in `20261205100000_reviewer_teams` and to mentors in `20261205200000_mentor_reviewers`, then opened to every team in `20261206000000_reviewers_see_all_juniors`), not just the pages. Update a reviewer's year each academic year from their page under Team access; removing them deletes their login and keeps their reviews. Adding reviewers needs `SUPABASE_SECRET_KEY` on the server.
 
 To try it locally, add the secret key that `pnpm db:start` prints as `SUPABASE_SECRET_KEY` in `.env.local`. For email, run a test inbox such as Mailpit (`docker run -p 1025:1025 -p 8026:8025 axllent/mailpit`), set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and `MAIL_FROM`, and read the messages at http://127.0.0.1:8026.
 

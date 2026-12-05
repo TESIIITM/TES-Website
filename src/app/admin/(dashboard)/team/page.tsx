@@ -4,7 +4,7 @@ import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { yearLabel } from '@/lib/recruitment/options';
-import { describeTeams, describeVisibleYears, seesAllTeams } from '@/lib/reviewers';
+import { describeTeams, describeVisibleYears } from '@/lib/reviewers';
 import { getSupabaseSecretKey } from '@/lib/supabase/env';
 import { addReviewer } from './actions';
 import { AddReviewerForm } from './reviewer-form';
@@ -20,7 +20,7 @@ export default async function TeamPage() {
     <>
       <PageHeader
         title="Team access"
-        description="Logins for team members who help review applications. Each reviewer sees only applicants junior to them, and nothing else in the dashboard. 2nd years see applicants for their own teams; 3rd years and up see every team."
+        description="Logins for team members who help review applications. Each reviewer sees only applicants junior to them, and nothing else in the dashboard. They see every applicant in the years below theirs, from all teams, and never batchmates or seniors."
       />
 
       {!getSupabaseSecretKey() && (
@@ -41,7 +41,7 @@ export default async function TeamPage() {
                 <tr key={reviewer.user_id}>
                   <td><Link href={`/admin/team/${reviewer.user_id}`}>{reviewer.name}</Link><small>{reviewer.email}</small></td>
                   <td>{describeTeams(reviewer.teams)}<small>{yearLabel(reviewer.year_of_study)}</small></td>
-                  <td>{describeVisibleYears(reviewer.year_of_study)}<small>{seesAllTeams(reviewer.year_of_study) ? 'Every team' : 'Their teams only'}</small></td>
+                  <td>{describeVisibleYears(reviewer.year_of_study)}<small>All teams</small></td>
                   <td className="admin-nowrap">{formatDate(reviewer.created_at)}</td>
                   <td className="admin-row-actions"><Link className="admin-link" href={`/admin/team/${reviewer.user_id}`}>Manage</Link></td>
                 </tr>

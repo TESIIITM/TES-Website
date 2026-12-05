@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeReach, describeTeams, describeVisibleYears, seesAllTeams, REVIEWER_YEARS, temporaryPassword, visibleYears, yearRank } from '@/lib/reviewers';
+import { describeTeams, describeVisibleYears, REVIEWER_YEARS, temporaryPassword, visibleYears, yearRank } from '@/lib/reviewers';
 import { newReviewerSchema } from '@/lib/validation';
 
 describe('visibleYears', () => {
@@ -33,15 +33,6 @@ describe('describeTeams', () => {
     expect(describeTeams(['design', 'technical'])).toBe('Technical and design teams');
     expect(describeTeams(['promotions', 'design', 'operations'])).toBe('Operations, design and promotions teams');
     expect(describeTeams(['mentor', 'technical'])).toBe('Technical and mentor teams');
-  });
-});
-
-describe('seesAllTeams', () => {
-  it('opens every team from 3rd year up', () => {
-    expect(seesAllTeams('2')).toBe(false);
-    for (const year of ['3', '4', '5', 'pg']) expect(seesAllTeams(year)).toBe(true);
-    expect(describeReach(['technical'], '2')).toBe('Technical team');
-    expect(describeReach(['technical'], '3')).toBe('All teams');
   });
 });
 

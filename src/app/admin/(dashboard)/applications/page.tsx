@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { ShareLink } from '@/components/share-link';
 import { requireStaff } from '@/lib/auth';
-import { describeReach, describeVisibleYears, seesAllTeams } from '@/lib/reviewers';
+import { describeVisibleYears } from '@/lib/reviewers';
 import { readEvaluation } from '@/lib/recruitment/ai-prompt';
 import { commitmentLabel, describeChoices, STATUSES, statusLabel, yearLabel, type ApplicationStatus } from '@/lib/recruitment/options';
 import { scoreApplication } from '@/lib/recruitment/score';
@@ -66,8 +66,8 @@ export default async function ApplicationsPage({ searchParams }: PageProps<'/adm
       ) : (
         <PageHeader
           title="Applications"
-          meta={reviewer ? `${describeReach(reviewer.teams, reviewer.year_of_study)} · ${describeVisibleYears(reviewer.year_of_study)} applicants` : undefined}
-          description={`Applicants junior to you${reviewer && seesAllTeams(reviewer.year_of_study) ? ', from every team' : ' who chose one of your teams'}. Scores and AI notes help you read; you decide. Admins see every application.`}
+          meta={reviewer ? `All teams · ${describeVisibleYears(reviewer.year_of_study)} applicants` : undefined}
+          description="Every applicant in a year below yours, from all teams. Scores and AI notes help you read; you decide. Admins see every application."
         />
       )}
 
