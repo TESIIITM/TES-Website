@@ -32,6 +32,7 @@ describe('describeTeams', () => {
     expect(describeTeams(['technical'])).toBe('Technical team');
     expect(describeTeams(['design', 'technical'])).toBe('Technical and design teams');
     expect(describeTeams(['promotions', 'design', 'operations'])).toBe('Operations, design and promotions teams');
+    expect(describeTeams(['mentor', 'technical'])).toBe('Technical and mentor teams');
   });
 });
 
@@ -67,11 +68,12 @@ describe('newReviewerSchema', () => {
 
   it('takes several teams and drops repeats', () => {
     expect(newReviewerSchema.parse({ ...valid, teams: 'technical,design,technical' }).teams).toEqual(['technical', 'design']);
+    expect(newReviewerSchema.parse({ ...valid, teams: 'mentor' }).teams).toEqual(['mentor']);
   });
 
   it('rejects first years, no team and unknown teams', () => {
     expect(newReviewerSchema.safeParse({ ...valid, yearOfStudy: '1' }).success).toBe(false);
     expect(newReviewerSchema.safeParse({ ...valid, teams: '' }).success).toBe(false);
-    expect(newReviewerSchema.safeParse({ ...valid, teams: 'technical,mentor' }).success).toBe(false);
+    expect(newReviewerSchema.safeParse({ ...valid, teams: 'technical,domain_lead' }).success).toBe(false);
   });
 });

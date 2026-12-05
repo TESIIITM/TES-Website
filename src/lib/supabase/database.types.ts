@@ -238,7 +238,7 @@ export type Database = {
                            }
           }
           Enums: {
-            "application_status": "pending"|"shortlisted"|"selected"|"rejected","commitment_preference": "long_term"|"short_term"|"mixed","member_group": "faculty"|"student","reviewer_team": "operations"|"technical"|"design"|"promotions"
+            "application_status": "pending"|"shortlisted"|"selected"|"rejected","commitment_preference": "long_term"|"short_term"|"mixed","member_group": "faculty"|"student","reviewer_team": "operations"|"technical"|"design"|"promotions"|"mentor"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -354,7 +354,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "shortlisted", "selected", "rejected"],"commitment_preference": ["long_term", "short_term", "mixed"],"member_group": ["faculty", "student"],"reviewer_team": ["operations", "technical", "design", "promotions"]
+            "application_status": ["pending", "shortlisted", "selected", "rejected"],"commitment_preference": ["long_term", "short_term", "mixed"],"member_group": ["faculty", "student"],"reviewer_team": ["operations", "technical", "design", "promotions", "mentor"]
           }
         }
 } as const

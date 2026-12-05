@@ -8,6 +8,7 @@ export const TEAMS: { value: ReviewerTeam; label: string }[] = [
   { value: 'technical', label: 'Technical' },
   { value: 'design', label: 'Design' },
   { value: 'promotions', label: 'Promotions' },
+  { value: 'mentor', label: 'Mentor' },
 ];
 
 /** "Technical team", or "Technical and design teams" for a reviewer on both. In the order of TEAMS. */
