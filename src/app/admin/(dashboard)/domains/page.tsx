@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
-import { ordinal } from '@/lib/format';
 import { deleteDomain } from './actions';
 
 export const metadata: Metadata = { title: 'Domains' };
@@ -15,7 +14,7 @@ export default async function DomainsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="08 / DOMAINS" title="Domains" description="The technical directions listed under Build → Explore the stack." action={{ href: '/admin/domains/new', label: 'Add domain' }} />
+      <PageHeader title="Domains" description="The technical directions listed under Build → Explore the stack." action={{ href: '/admin/domains/new', label: 'Add domain' }} />
       {domains.length === 0 ? (
         <EmptyState>No domains yet. The section is hidden on the site until you <Link href="/admin/domains/new">add one</Link>.</EmptyState>
       ) : (
@@ -24,7 +23,7 @@ export default async function DomainsPage() {
           <tbody>
             {domains.map((domain, index) => (
               <tr key={domain.id}>
-                <td className="admin-mono">{ordinal(index + 1)}</td>
+                <td><span className="admin-order">{index + 1}</span></td>
                 <td><Link href={`/admin/domains/${domain.id}`}>{domain.title}</Link></td>
                 <td className="admin-muted">{domain.detail}</td>
                 <td className="admin-row-actions">

@@ -10,7 +10,7 @@ export default async function NewInstagramPostPage() {
   await requireAdmin();
   return (
     <>
-      <PageHeader eyebrow="06 / INSTAGRAM" title="Add post" back={{ href: '/admin/instagram', label: 'Instagram' }} />
+      <PageHeader title="Add post" back={{ href: '/admin/instagram', label: 'Instagram' }} />
       <InstagramForm action={saveInstagramPost.bind(null, null)} />
     </>
   );

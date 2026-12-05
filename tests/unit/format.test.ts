@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { announcementTitle, formatCount, formatStoryDate, initials, ordinal, weekStart } from '@/lib/format';
+import { announcementTitle, formatCount, formatDate, formatStoryDate, initials, ordinal, weekStart } from '@/lib/format';
 
 describe('formatStoryDate', () => {
   it('formats ISO dates the way the reading list shows them', () => {
@@ -14,6 +14,17 @@ describe('initials', () => {
     expect(initials('Dr. Rahul Kala')).toBe('RK');
     expect(initials('Rohinth')).toBe('R');
     expect(initials('  ')).toBe('');
+  });
+});
+
+describe('formatDate', () => {
+  it('writes a dashboard date without a leading zero', () => {
+    expect(formatDate('2026-01-30')).toBe('30 Jan 2026');
+    expect(formatDate('2026-12-01')).toBe('1 Dec 2026');
+  });
+
+  it('ignores a time part', () => {
+    expect(formatDate('2026-12-01T23:30:00Z')).toBe('1 Dec 2026');
   });
 });
 

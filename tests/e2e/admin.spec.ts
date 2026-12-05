@@ -117,7 +117,7 @@ test('a tech news link appears in the latest week on the site', async ({ page, b
   await page.getByLabel('Preview image').setInputFiles(path.join(process.cwd(), 'public/assets/team/mithul.jpg'));
   await save(page);
   const row = page.locator('tr', { hasText: 'Playwright digest link' });
-  await expect(row).toContainText('30 DEC 2098');
+  await expect(row).toContainText('30 Dec 2098');
 
   const site = await browser.newPage();
   await site.goto('/#news');
@@ -148,7 +148,7 @@ test('an Instagram post added in the dashboard is shown under Gather', async ({ 
   await page.getByLabel('Image').setInputFiles(path.join(process.cwd(), 'public/assets/team/mithul.jpg'));
   await save(page);
   const row = page.locator('tr', { hasText: 'Playwright post caption' });
-  await expect(row).toContainText('01 JAN 2099');
+  await expect(row).toContainText('1 Jan 2099');
 
   const site = await browser.newPage();
   await site.goto('/#gather');
@@ -177,7 +177,7 @@ test('a YouTube video added in the dashboard plays under Learn', async ({ page, 
   await page.getByLabel('Thumbnail').setInputFiles(path.join(process.cwd(), 'public/assets/team/mithul.jpg'));
   await save(page);
   const row = page.locator('tr', { hasText: 'Playwright video' });
-  await expect(row).toContainText('01 JAN 2099');
+  await expect(row).toContainText('1 Jan 2099');
 
   const site = await browser.newPage();
   await site.goto('/#learn');

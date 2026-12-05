@@ -81,18 +81,18 @@ export default async function ApplicationPage({ params }: PageProps<'/admin/appl
   return (
     <>
       <PageHeader
-        eyebrow={`${application.roll_number} / ${yearLabel(application.year_of_study).toUpperCase()}`}
+        meta={`${application.roll_number} · ${yearLabel(application.year_of_study)}`}
         title={application.name}
         description={<><a className="admin-link" href={`mailto:${application.email}`}>{application.email}</a> · Applied {dateTime.format(new Date(application.created_at))}</>}
         back={{ href: '/admin/applications', label: 'Applications' }}
       />
 
       <div className="admin-stats admin-application-stats">
-        <div className="admin-stat"><span className="eyebrow">Score</span><strong>{summary.score ?? '—'}</strong><small>{summary.scored} of {summary.total} criteria scored</small></div>
-        <div className="admin-stat"><span className="eyebrow">Roles</span><strong className="admin-stat-text">{choices.roles}</strong><small>{choices.domains}</small></div>
-        <div className="admin-stat"><span className="eyebrow">Availability</span><strong>{application.weekly_hours}<span className="admin-stat-unit"> h/wk</span></strong><small>{commitmentLabel(application.commitment)}</small><small>Other clubs: {describeOtherClubs(application)}</small></div>
+        <div className="admin-stat"><span className="admin-stat-label">Score</span><strong>{summary.score ?? '—'}</strong><small>{summary.scored} of {summary.total} criteria scored</small></div>
+        <div className="admin-stat"><span className="admin-stat-label">Roles</span><strong className="admin-stat-text">{choices.roles}</strong><small>{choices.domains}</small></div>
+        <div className="admin-stat"><span className="admin-stat-label">Availability</span><strong>{application.weekly_hours}<span className="admin-stat-unit"> h/wk</span></strong><small>{commitmentLabel(application.commitment)}</small><small>Other clubs: {describeOtherClubs(application)}</small></div>
         <div className="admin-stat">
-          <span className="eyebrow">Confirmation email</span>
+          <span className="admin-stat-label">Confirmation email</span>
           <strong className="admin-stat-text">{EMAIL_STATUS[application.email_status] ?? application.email_status}</strong>
           {application.email_error && <small title={application.email_error}>{application.email_error.slice(0, 80)}</small>}
           {canSendEmail && (
@@ -100,7 +100,7 @@ export default async function ApplicationPage({ params }: PageProps<'/admin/appl
           )}
         </div>
         <div className="admin-stat">
-          <span className="eyebrow">AI evaluation</span>
+          <span className="admin-stat-label">AI evaluation</span>
           <strong className="admin-stat-text">{AI_STATUS[application.ai_status] ?? application.ai_status}</strong>
           {application.ai_error && <small title={application.ai_error}>{application.ai_error.slice(0, 80)}</small>}
           {canRunAi && (

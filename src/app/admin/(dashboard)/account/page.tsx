@@ -9,7 +9,7 @@ export default async function AccountPage() {
   const { user } = await requireAdmin();
   return (
     <>
-      <PageHeader eyebrow="ACCOUNT" title="Password" description={`Change the password for ${user.email}.`} />
+      <PageHeader title="Password" description={`Change the password for ${user.email}.`} />
       <ChangePasswordForm email={user.email ?? ''} />
     </>
   );

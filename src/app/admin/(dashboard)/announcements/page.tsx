@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
-import { announcementTitle, formatStoryDate } from '@/lib/format';
+import { announcementTitle, formatDate } from '@/lib/format';
 import { deleteAnnouncement } from './actions';
 
 export const metadata: Metadata = { title: 'Announcements' };
@@ -17,7 +17,7 @@ export default async function AnnouncementsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="03 / ANNOUNCEMENTS"
+       
         title="Announcements"
         description="The newest published announcement is featured under Gather. The next three are listed below it."
         action={{ href: '/admin/announcements/new', label: 'Add announcement' }}
@@ -33,9 +33,9 @@ export default async function AnnouncementsPage() {
               return (
                 <tr key={item.id}>
                   <td><Link href={`/admin/announcements/${item.id}`}>{title}</Link><small>{item.label}</small></td>
-                  <td className="admin-nowrap">{formatStoryDate(item.published_on)}</td>
+                  <td className="admin-nowrap">{formatDate(item.published_on)}</td>
                   <td>
-                    <span className="admin-status" data-published={item.is_published}>
+                    <span className="admin-status" data-published={item.is_published} data-featured={item.id === featuredId}>
                       {item.id === featuredId ? 'Featured' : item.is_published ? 'Published' : 'Draft'}
                     </span>
                   </td>

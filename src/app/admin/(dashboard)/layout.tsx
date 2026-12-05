@@ -16,7 +16,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         </Link>
         <AdminNav />
         <div className="admin-account">
-          <span className="eyebrow">SIGNED IN</span>
+          <span className="admin-account-label">Signed in as</span>
           <p>{user.email}</p>
           <div>
             <Link className="admin-link" href="/" target="_blank">View site ↗</Link>

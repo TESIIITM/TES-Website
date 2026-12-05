@@ -15,7 +15,7 @@ export default async function EditInstagramPostPage({ params }: PageProps<'/admi
 
   return (
     <>
-      <PageHeader eyebrow="06 / INSTAGRAM" title="Edit post" back={{ href: '/admin/instagram', label: 'Instagram' }} />
+      <PageHeader title="Edit post" back={{ href: '/admin/instagram', label: 'Instagram' }} />
       <InstagramForm post={post} action={saveInstagramPost.bind(null, post.id)} />
     </>
   );

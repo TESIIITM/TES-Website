@@ -15,7 +15,7 @@ export default async function EditVideoPage({ params }: PageProps<'/admin/videos
 
   return (
     <>
-      <PageHeader eyebrow="07 / VIDEOS" title="Edit video" back={{ href: '/admin/videos', label: 'Videos' }} />
+      <PageHeader title="Edit video" back={{ href: '/admin/videos', label: 'Videos' }} />
       <VideoForm video={video} defaultDate={video.published_on} action={saveVideo.bind(null, video.id)} />
     </>
   );

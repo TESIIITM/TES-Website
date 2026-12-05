@@ -6,6 +6,14 @@ export function formatStoryDate(isoDate: string): string {
   return `${day} ${MONTHS[Number(month) - 1]} ${year}`;
 }
 
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** `2026-01-30` → `30 Jan 2026`, for the dashboard. Parsed by hand like formatStoryDate. */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.slice(0, 10).split('-');
+  return `${Number(day)} ${MONTH_NAMES[Number(month) - 1]} ${year}`;
+}
+
 /** The Tuesday on or before a date, as `YYYY-MM-DD`. Weekly news goes out on Tuesdays and is grouped by it. */
 export function weekStart(isoDate: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`);

@@ -3,20 +3,20 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ordinal } from '@/lib/format';
+import { BookOpen, Compass, FolderGit2, Images, Inbox, LayoutGrid, Link2, Megaphone, Newspaper, SquarePlay, Users, type LucideIcon } from 'lucide-react';
 
-const items = [
-  { href: '/admin', label: 'Overview' },
-  { href: '/admin/members', label: 'Members' },
-  { href: '/admin/announcements', label: 'Announcements' },
-  { href: '/admin/stories', label: 'Stories' },
-  { href: '/admin/news', label: 'Tech news' },
-  { href: '/admin/instagram', label: 'Instagram' },
-  { href: '/admin/videos', label: 'Videos' },
-  { href: '/admin/domains', label: 'Domains' },
-  { href: '/admin/github', label: 'GitHub' },
-  { href: '/admin/settings', label: 'Links' },
-  { href: '/admin/applications', label: 'Applications' },
+const items: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: '/admin', label: 'Overview', icon: LayoutGrid },
+  { href: '/admin/members', label: 'Members', icon: Users },
+  { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
+  { href: '/admin/stories', label: 'Stories', icon: BookOpen },
+  { href: '/admin/news', label: 'Tech news', icon: Newspaper },
+  { href: '/admin/instagram', label: 'Instagram', icon: Images },
+  { href: '/admin/videos', label: 'Videos', icon: SquarePlay },
+  { href: '/admin/domains', label: 'Domains', icon: Compass },
+  { href: '/admin/github', label: 'GitHub', icon: FolderGit2 },
+  { href: '/admin/settings', label: 'Links', icon: Link2 },
+  { href: '/admin/applications', label: 'Applications', icon: Inbox },
 ];
 
 export function AdminNav() {
@@ -35,9 +35,9 @@ export function AdminNav() {
 
   return (
     <nav className="admin-nav" aria-label="Admin" ref={navRef}>
-      {items.map((item, index) => (
-        <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
-          <span>{ordinal(index + 1)}</span>{item.label}
+      {items.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
+          <Icon size={17} aria-hidden="true" />{label}
         </Link>
       ))}
     </nav>

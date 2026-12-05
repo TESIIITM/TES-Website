@@ -17,7 +17,6 @@ export default async function SetPasswordPage() {
           <Image className="brand-compass" src="/assets/compass.svg" width={37} height={37} alt="" />
           <Image className="brand-wordmark" src="/assets/enigma-wordmark.png" width={117} height={49} alt="The Enigma Society" />
         </div>
-        <span className="eyebrow">CONTENT DASHBOARD</span>
         <h1>Choose a password.</h1>
         <p>You will use it with <strong>{session.user.email}</strong> to sign in to the dashboard.</p>
         <SetPasswordForm email={session.user.email ?? ''} />

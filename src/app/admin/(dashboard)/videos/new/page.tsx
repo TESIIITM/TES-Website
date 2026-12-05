@@ -10,7 +10,7 @@ export default async function NewVideoPage() {
   await requireAdmin();
   return (
     <>
-      <PageHeader eyebrow="07 / VIDEOS" title="Add video" back={{ href: '/admin/videos', label: 'Videos' }} />
+      <PageHeader title="Add video" back={{ href: '/admin/videos', label: 'Videos' }} />
       <VideoForm defaultDate={new Date().toISOString().slice(0, 10)} action={saveVideo.bind(null, null)} />
     </>
   );

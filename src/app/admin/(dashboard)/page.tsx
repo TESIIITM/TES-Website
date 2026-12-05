@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
-import { formatStoryDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Overview' };
 
@@ -25,18 +25,18 @@ export default async function OverviewPage() {
     { href: '/admin/members', label: 'Members', value: members.count, note: hiddenMembers.count ? `${hiddenMembers.count} hidden` : 'Faculty and students' },
     { href: '/admin/announcements', label: 'Announcements', value: announcements.count, note: drafts.count ? `${drafts.count} draft` : 'Shown under Gather' },
     { href: '/admin/stories', label: 'Stories', value: stories.count, note: 'In the reading list' },
-    { href: '/admin/news', label: 'Tech news', value: news.data ? formatStoryDate(news.data.week_of).slice(0, 6) : '—', note: news.data ? 'Latest week shown' : 'Nothing this week yet' },
+    { href: '/admin/news', label: 'Tech news', value: news.data ? formatDate(news.data.week_of).replace(/ \d{4}$/, '') : '—', note: news.data ? 'Latest week shown' : 'Nothing this week yet' },
     { href: '/admin/domains', label: 'Domains', value: domains.count, note: 'Under Explore the stack' },
     { href: '/admin/applications', label: 'Applications', value: applications.count, note: pendingApplications.count ? `${pendingApplications.count} to review` : 'From the JOIN TES form' },
   ];
 
   return (
     <>
-      <PageHeader eyebrow="01 / OVERVIEW" title="Site content" description="Everything here is live on the public site as soon as you save it." />
+      <PageHeader title="Site content" description="Everything here is live on the public site as soon as you save it." />
       <div className="admin-stats">
         {cards.map((card) => (
           <Link key={card.href} className="admin-stat" href={card.href}>
-            <span className="eyebrow">{card.label}</span>
+            <span className="admin-stat-label">{card.label}</span>
             <strong>{card.value ?? '—'}</strong>
             <small>{card.note}</small>
           </Link>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
-import { formatStoryDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { youtubeWatchUrl } from '@/lib/youtube';
 import { deleteVideo } from './actions';
 
@@ -16,7 +16,7 @@ export default async function VideosPage() {
 
   return (
     <>
-      <PageHeader eyebrow="07 / VIDEOS" title="Videos" description="YouTube videos under Learn. The three newest shown videos are on the site." action={{ href: '/admin/videos/new', label: 'Add video' }} />
+      <PageHeader title="Videos" description="YouTube videos under Learn. The three newest shown videos are on the site." action={{ href: '/admin/videos/new', label: 'Add video' }} />
       {videos.length === 0 ? (
         <EmptyState>No videos yet. <Link href="/admin/videos/new">Add one from YouTube</Link>.</EmptyState>
       ) : (
@@ -27,7 +27,7 @@ export default async function VideosPage() {
               <tr key={video.id}>
                 <td><Link href={`/admin/videos/${video.id}`}>{video.title}</Link></td>
                 <td>{video.channel}</td>
-                <td className="admin-nowrap">{formatStoryDate(video.published_on)}</td>
+                <td className="admin-nowrap">{formatDate(video.published_on)}</td>
                 <td><span className="admin-status" data-published={video.is_published}>{video.is_published ? 'Shown' : 'Hidden'}</span></td>
                 <td className="admin-row-actions">
                   <a className="admin-link" href={youtubeWatchUrl(video.video_id)} target="_blank" rel="noopener noreferrer">Open</a>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
-import { formatStoryDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { deleteInstagramPost } from './actions';
 
 export const metadata: Metadata = { title: 'Instagram' };
@@ -15,7 +15,7 @@ export default async function InstagramPage() {
 
   return (
     <>
-      <PageHeader eyebrow="06 / INSTAGRAM" title="Instagram" description="Post previews under Gather. The four newest shown posts are on the site." action={{ href: '/admin/instagram/new', label: 'Add post' }} />
+      <PageHeader title="Instagram" description="Post previews under Gather. The four newest shown posts are on the site." action={{ href: '/admin/instagram/new', label: 'Add post' }} />
       {posts.length === 0 ? (
         <EmptyState>No posts yet. <Link href="/admin/instagram/new">Add one from Instagram</Link>.</EmptyState>
       ) : (
@@ -25,7 +25,7 @@ export default async function InstagramPage() {
             {posts.map((post) => (
               <tr key={post.id}>
                 <td><Link href={`/admin/instagram/${post.id}`}>{post.caption ?? post.url}</Link></td>
-                <td className="admin-nowrap">{formatStoryDate(post.posted_on)}</td>
+                <td className="admin-nowrap">{formatDate(post.posted_on)}</td>
                 <td><span className="admin-status" data-published={post.is_published}>{post.is_published ? 'Shown' : 'Hidden'}</span></td>
                 <td className="admin-row-actions">
                   <a className="admin-link" href={post.url} target="_blank" rel="noopener noreferrer">Open</a>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
-import { formatStoryDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { deleteTechNews } from './actions';
 
 export const metadata: Metadata = { title: 'Tech news' };
@@ -20,7 +20,7 @@ export default async function TechNewsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="05 / TECH NEWS" title="Tech news" description="This week’s links, shown above The People. Only the latest week is on the site." action={{ href: '/admin/news/new', label: 'Add link' }} />
+      <PageHeader title="Tech news" description="This week’s links, shown above The People. Only the latest week is on the site." action={{ href: '/admin/news/new', label: 'Add link' }} />
       {items.length === 0 ? (
         <EmptyState>No links yet. <Link href="/admin/news/new">Add this week’s first one</Link>.</EmptyState>
       ) : (
@@ -31,7 +31,7 @@ export default async function TechNewsPage() {
               <tr key={item.id}>
                 <td><Link href={`/admin/news/${item.id}`}>{item.title}</Link></td>
                 <td>{item.source}</td>
-                <td className="admin-nowrap">{formatStoryDate(item.week_of)}</td>
+                <td className="admin-nowrap">{formatDate(item.week_of)}</td>
                 <td><span className="admin-status" data-published={item.is_published}>{item.is_published ? 'Shown' : 'Hidden'}</span></td>
                 <td className="admin-row-actions">
                   <Link className="admin-link" href={`/admin/news/${item.id}`}>Edit</Link>

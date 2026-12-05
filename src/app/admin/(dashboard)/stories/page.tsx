@@ -4,7 +4,7 @@ import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
 import { getMediumPosts } from '@/lib/content/medium-data';
-import { formatStoryDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { categoryFor, mediumPostId } from '@/lib/medium';
 import { deleteStory, refreshMediumFeed, setMediumPostVisibility } from './actions';
 
@@ -29,7 +29,7 @@ export default async function StoriesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="04 / STORIES"
+       
         title="Stories"
         description="The reading list under Learn. New posts on Medium appear on their own within an hour. Edit one to change its category or summary."
         action={{ href: '/admin/stories/new', label: 'Add story' }}
@@ -51,7 +51,7 @@ export default async function StoriesPage() {
                   <tr key={story.id}>
                     <td><Link href={`/admin/stories/${story.id}`}>{story.title}</Link></td>
                     <td>{story.category}</td>
-                    <td className="admin-nowrap">{formatStoryDate(story.published_on)}</td>
+                    <td className="admin-nowrap">{formatDate(story.published_on)}</td>
                     <td><span className="admin-status" data-published={story.is_published}>{story.is_published ? 'Shown' : 'Hidden'}</span></td>
                     <td className="admin-row-actions">
                       <Link className="admin-link" href={`/admin/stories/${story.id}`}>Edit</Link>
@@ -66,7 +66,7 @@ export default async function StoriesPage() {
                 <tr key={post.id}>
                   <td><a href={post.url} target="_blank" rel="noopener noreferrer">{post.title}</a></td>
                   <td>{categoryFor(post)}</td>
-                  <td className="admin-nowrap">{formatStoryDate(post.publishedOn)}</td>
+                  <td className="admin-nowrap">{formatDate(post.publishedOn)}</td>
                   <td><span className="admin-status" data-published={!isHidden}>{isHidden ? 'Hidden' : 'From Medium'}</span></td>
                   <td className="admin-row-actions">
                     <Link className="admin-link" href={`/admin/stories/new?medium=${post.id}`}>Edit</Link>

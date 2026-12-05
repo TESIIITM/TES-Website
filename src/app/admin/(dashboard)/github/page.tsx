@@ -18,7 +18,7 @@ export default async function GitHubPage() {
 
   return (
     <>
-      <PageHeader eyebrow="09 / GITHUB" title="GitHub" description="Repositories and contributors under Build. Stars, forks, issues, and contributors come from GitHub and refresh every hour." action={{ href: '/admin/github/new', label: 'Add repository' }} />
+      <PageHeader title="GitHub" description="Repositories and contributors under Build. Stars, forks, issues, and contributors come from GitHub and refresh every hour." action={{ href: '/admin/github/new', label: 'Add repository' }} />
       {repositories.length === 0 ? (
         <EmptyState>No repositories yet. <Link href="/admin/github/new">Add one from GitHub</Link>.</EmptyState>
       ) : (

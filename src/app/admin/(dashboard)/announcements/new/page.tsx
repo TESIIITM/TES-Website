@@ -11,7 +11,7 @@ export default async function NewAnnouncementPage() {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
-      <PageHeader eyebrow="03 / ANNOUNCEMENTS" title="Add announcement" back={{ href: '/admin/announcements', label: 'Announcements' }} />
+      <PageHeader title="Add announcement" back={{ href: '/admin/announcements', label: 'Announcements' }} />
       <AnnouncementForm today={today} action={saveAnnouncement.bind(null, null)} />
     </>
   );

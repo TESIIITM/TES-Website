@@ -10,7 +10,7 @@ export default async function NewRepositoryPage() {
   await requireAdmin();
   return (
     <>
-      <PageHeader eyebrow="09 / GITHUB" title="Add repository" back={{ href: '/admin/github', label: 'GitHub' }} />
+      <PageHeader title="Add repository" back={{ href: '/admin/github', label: 'GitHub' }} />
       <RepositoryForm action={saveRepository.bind(null, null)} />
     </>
   );

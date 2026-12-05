@@ -15,7 +15,7 @@ export default async function EditRepositoryPage({ params }: PageProps<'/admin/g
 
   return (
     <>
-      <PageHeader eyebrow="09 / GITHUB" title={repository.full_name} back={{ href: '/admin/github', label: 'GitHub' }} />
+      <PageHeader title={repository.full_name} back={{ href: '/admin/github', label: 'GitHub' }} />
       <RepositoryForm repository={repository} action={saveRepository.bind(null, repository.id)} />
     </>
   );
