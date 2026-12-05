@@ -48,7 +48,7 @@ export function AddReviewerForm({ action }: { action: Action }) {
       ) : <FormMessage state={state} />}
       <TextField name="name" label="Name" required maxLength={120} autoComplete="off" state={state} />
       <TextField name="email" label="Email" type="email" required maxLength={254} autoComplete="off" hint="Their institute email works best. They sign in with it." state={state} />
-      <CheckboxGroup name="teams" label="Teams" options={TEAMS} state={state} hint="Tick every team they are on. They see applicants who chose any of them." />
+      <CheckboxGroup name="teams" label="Teams" options={TEAMS} state={state} hint="Tick every team they are on. 2nd years see applicants who chose one of them; 3rd years and up see every team." />
       <SelectField name="yearOfStudy" label="Their year" options={yearOptions} state={state} hint="They see applicants from earlier years only." />
       <div className="admin-form-actions"><SubmitButton pendingLabel="Creating…">Add reviewer</SubmitButton></div>
     </form>
@@ -61,7 +61,7 @@ export function EditReviewerForm({ reviewer, action }: { reviewer: Tables<'revie
     <form className="admin-form" action={formAction} noValidate>
       <FormMessage state={state} />
       <TextField name="name" label="Name" required maxLength={120} state={state} defaultValue={reviewer.name} />
-      <CheckboxGroup name="teams" label="Teams" options={TEAMS} state={state} defaultValue={reviewer.teams} hint="They see applicants who chose any of these teams." />
+      <CheckboxGroup name="teams" label="Teams" options={TEAMS} state={state} defaultValue={reviewer.teams} hint="2nd years see applicants who chose one of these teams; 3rd years and up see every team." />
       <SelectField name="yearOfStudy" label="Their year" options={yearOptions.slice(1)} state={state} defaultValue={reviewer.year_of_study} hint="Update this each academic year." />
       <div className="admin-form-actions"><SubmitButton>Save changes</SubmitButton></div>
     </form>

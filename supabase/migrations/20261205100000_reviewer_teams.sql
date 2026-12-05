@@ -2,6 +2,9 @@
 -- design reviews junior applicants for either. Design and promotions become
 -- teams a reviewer can belong to, next to operations and technical.
 --
+-- Reviewers in 3rd year or later see every junior applicant, whatever team
+-- they chose. 2nd years still see only 1st years who chose one of their teams.
+--
 -- Additive only: no row, table or policy is removed. The new teams column is
 -- filled from each reviewer's current team, and the old team column stays
 -- (the dashboard keeps it set to the first of their teams).
@@ -17,7 +20,8 @@ alter table public.reviewers
 
 /**
  * Whether the signed-in reviewer may see an application: the applicant is in
- * an earlier year than the reviewer and applied for one of the reviewer's teams.
+ * an earlier year than the reviewer, and either the reviewer is in 3rd year or
+ * later or the applicant chose one of the reviewer's teams.
  */
 create or replace function public.can_review_application(applicant_year text, applicant_roles text[])
 returns boolean
@@ -30,6 +34,6 @@ as $$
     select 1 from public.reviewers r
     where r.user_id = (select auth.uid())
       and public.year_rank(applicant_year) < public.year_rank(r.year_of_study)
-      and r.teams::text[] && applicant_roles
+      and (public.year_rank(r.year_of_study) >= 3 or r.teams::text[] && applicant_roles)
   );
 $$;
