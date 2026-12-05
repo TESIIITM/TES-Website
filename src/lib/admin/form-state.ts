@@ -25,6 +25,11 @@ export function readValues(formData: FormData, keys: readonly string[]): Record<
   return values;
 }
 
+/** A field sent several times, such as a group of checkboxes, joined by commas for form state. */
+export function readList(formData: FormData, key: string): string {
+  return formData.getAll(key).filter((value): value is string => typeof value === 'string').join(',');
+}
+
 export function invalid(error: z.ZodError, values: Record<string, string>): FormState {
   const fieldErrors: FieldErrors = {};
   for (const issue of error.issues) {

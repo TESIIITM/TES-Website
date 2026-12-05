@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Copy, Check } from 'lucide-react';
-import { FormMessage, SelectField, TextField } from '@/components/admin/fields';
+import { CheckboxGroup, FormMessage, SelectField, TextField } from '@/components/admin/fields';
 import { SubmitButton } from '@/components/admin/submit-button';
 import { initialFormState, type FormState } from '@/lib/admin/form-state';
 import type { Tables } from '@/lib/supabase/database.types';
@@ -35,7 +35,6 @@ export function OneTimeSecret({ secret, email }: { secret: string; email?: strin
   );
 }
 
-const teamOptions = [{ value: '', label: 'Choose a team' }, ...TEAMS];
 const yearOptions = [{ value: '', label: 'Choose their year' }, ...REVIEWER_YEARS.map((year) => ({ value: year.value, label: year.label }))];
 
 export function AddReviewerForm({ action }: { action: Action }) {
@@ -49,7 +48,7 @@ export function AddReviewerForm({ action }: { action: Action }) {
       ) : <FormMessage state={state} />}
       <TextField name="name" label="Name" required maxLength={120} autoComplete="off" state={state} />
       <TextField name="email" label="Email" type="email" required maxLength={254} autoComplete="off" hint="Their institute email works best. They sign in with it." state={state} />
-      <SelectField name="team" label="Team" options={teamOptions} state={state} hint="They see applicants who chose this team." />
+      <CheckboxGroup name="teams" label="Teams" options={TEAMS} state={state} hint="Tick every team they are on. They see applicants who chose any of them." />
       <SelectField name="yearOfStudy" label="Their year" options={yearOptions} state={state} hint="They see applicants from earlier years only." />
       <div className="admin-form-actions"><SubmitButton pendingLabel="Creating…">Add reviewer</SubmitButton></div>
     </form>
@@ -62,7 +61,7 @@ export function EditReviewerForm({ reviewer, action }: { reviewer: Tables<'revie
     <form className="admin-form" action={formAction} noValidate>
       <FormMessage state={state} />
       <TextField name="name" label="Name" required maxLength={120} state={state} defaultValue={reviewer.name} />
-      <SelectField name="team" label="Team" options={TEAMS} state={state} defaultValue={reviewer.team} />
+      <CheckboxGroup name="teams" label="Teams" options={TEAMS} state={state} defaultValue={reviewer.teams} hint="They see applicants who chose any of these teams." />
       <SelectField name="yearOfStudy" label="Their year" options={yearOptions.slice(1)} state={state} defaultValue={reviewer.year_of_study} hint="Update this each academic year." />
       <div className="admin-form-actions"><SubmitButton>Save changes</SubmitButton></div>
     </form>

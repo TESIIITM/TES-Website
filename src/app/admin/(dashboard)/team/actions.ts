@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
+import { failed, invalid, readList, readValues, type FormState } from '@/lib/admin/form-state';
 import { requireAdmin } from '@/lib/auth';
 import { temporaryPassword } from '@/lib/reviewers';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -18,13 +18,13 @@ const NO_KEY = 'Accounts cannot be created yet. Set SUPABASE_SECRET_KEY on the s
  */
 export async function addReviewer(_previous: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
-  const values = readValues(formData, ['name', 'email', 'team', 'yearOfStudy']);
+  const values = { ...readValues(formData, ['name', 'email', 'yearOfStudy']), teams: readList(formData, 'teams') };
   const parsed = newReviewerSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
   const service = createServiceClient();
   if (!service) return failed(NO_KEY, values);
 
-  const { name, email, team, yearOfStudy } = parsed.data;
+  const { name, email, teams, yearOfStudy } = parsed.data;
   const password = temporaryPassword();
   const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
   if (error || !data.user) {
@@ -33,7 +33,7 @@ export async function addReviewer(_previous: FormState, formData: FormData): Pro
     return failed('The account could not be created. Try again.', values);
   }
 
-  const { error: insertError } = await supabase.from('reviewers').insert({ user_id: data.user.id, name, email, team, year_of_study: yearOfStudy });
+  const { error: insertError } = await supabase.from('reviewers').insert({ user_id: data.user.id, name, email, teams, team: teams[0], year_of_study: yearOfStudy });
   if (insertError) {
     console.error('Reviewer save failed:', insertError.code, insertError.message);
     // Do not leave an account behind that has no role.
@@ -47,12 +47,13 @@ export async function addReviewer(_previous: FormState, formData: FormData): Pro
 
 export async function saveReviewer(userId: string, _previous: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
-  const values = readValues(formData, ['name', 'team', 'yearOfStudy']);
+  const values = { ...readValues(formData, ['name', 'yearOfStudy']), teams: readList(formData, 'teams') };
   const parsed = reviewerSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
 
-  const { name, team, yearOfStudy } = parsed.data;
-  const { data, error } = await supabase.from('reviewers').update({ name, team, year_of_study: yearOfStudy }).eq('user_id', userId).select('user_id');
+  const { name, teams, yearOfStudy } = parsed.data;
+  // `team` predates `teams` and keeps the first of them.
+  const { data, error } = await supabase.from('reviewers').update({ name, teams, team: teams[0], year_of_study: yearOfStudy }).eq('user_id', userId).select('user_id');
   if (error || !data?.length) {
     if (error) console.error('Reviewer update failed:', error.code, error.message);
     return failed('The reviewer could not be saved. Try again.', values);

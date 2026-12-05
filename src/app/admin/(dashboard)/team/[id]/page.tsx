@@ -4,7 +4,7 @@ import { DeleteButton } from '@/components/admin/delete-button';
 import { PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
 import { yearLabel } from '@/lib/recruitment/options';
-import { describeVisibleYears, teamLabel } from '@/lib/reviewers';
+import { describeTeams, describeVisibleYears } from '@/lib/reviewers';
 import { removeReviewer, resetReviewerPassword, saveReviewer } from '../actions';
 import { EditReviewerForm, ResetPasswordForm } from '../reviewer-form';
 
@@ -20,8 +20,8 @@ export default async function ReviewerPage({ params }: PageProps<'/admin/team/[i
     <>
       <PageHeader
         title={reviewer.name}
-        meta={`${teamLabel(reviewer.team)} reviewer · ${yearLabel(reviewer.year_of_study)}`}
-        description={<>Signs in as <strong>{reviewer.email}</strong>. Sees {teamLabel(reviewer.team).toLowerCase()} applicants from {describeVisibleYears(reviewer.year_of_study)}.</>}
+        meta={`${describeTeams(reviewer.teams)} reviewer · ${yearLabel(reviewer.year_of_study)}`}
+        description={<>Signs in as <strong>{reviewer.email}</strong>. Sees applicants for the {describeTeams(reviewer.teams).toLowerCase()} from {describeVisibleYears(reviewer.year_of_study)}.</>}
         back={{ href: '/admin/team', label: 'Team access' }}
       />
       <EditReviewerForm reviewer={reviewer} action={saveReviewer.bind(null, reviewer.user_id)} />

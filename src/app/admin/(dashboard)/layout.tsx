@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AdminSidebar } from '@/components/admin/admin-nav';
 import { HOME, requireStaff } from '@/lib/auth';
-import { teamLabel } from '@/lib/reviewers';
+import { describeTeams } from '@/lib/reviewers';
 import { yearLabel } from '@/lib/recruitment/options';
 import { signOut } from '../actions';
 
@@ -23,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           <div className="admin-account">
             <span className="admin-account-label">Signed in as</span>
             <p>{user.email}</p>
-            {reviewer && <span className="admin-account-role">{teamLabel(reviewer.team)} reviewer · {yearLabel(reviewer.year_of_study)}</span>}
+            {reviewer && <span className="admin-account-role">{describeTeams(reviewer.teams)} reviewer · {yearLabel(reviewer.year_of_study)}</span>}
             <div>
               <Link className="admin-link" href="/" target="_blank">View site ↗</Link>
               <Link className="admin-link" href="/admin/account">Password</Link>

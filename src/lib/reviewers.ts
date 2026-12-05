@@ -6,14 +6,19 @@ export type ReviewerTeam = Enums<'reviewer_team'>;
 export const TEAMS: { value: ReviewerTeam; label: string }[] = [
   { value: 'operations', label: 'Operations' },
   { value: 'technical', label: 'Technical' },
+  { value: 'design', label: 'Design' },
+  { value: 'promotions', label: 'Promotions' },
 ];
+
+/** "Technical team", or "Technical and design teams" for a reviewer on both. In the order of TEAMS. */
+export function describeTeams(teams: readonly string[]): string {
+  const labels = TEAMS.filter((entry) => teams.includes(entry.value)).map((entry, index) => (index === 0 ? entry.label : entry.label.toLowerCase()));
+  if (labels.length <= 1) return `${labels[0] ?? 'No'} team`;
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]} teams`;
+}
 
 /** First years have nobody junior to them, so they cannot review. */
 export const REVIEWER_YEARS = YEARS.filter((year) => year.value !== '1');
-
-export function teamLabel(team: string): string {
-  return TEAMS.find((entry) => entry.value === team)?.label ?? team;
-}
 
 /** Seniority of a year of study, as public.year_rank() has it. Postgraduates are senior to every undergraduate year. */
 export function yearRank(year: string): number {

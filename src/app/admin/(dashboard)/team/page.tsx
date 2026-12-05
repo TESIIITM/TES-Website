@@ -4,7 +4,7 @@ import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { yearLabel } from '@/lib/recruitment/options';
-import { describeVisibleYears, teamLabel } from '@/lib/reviewers';
+import { describeTeams, describeVisibleYears } from '@/lib/reviewers';
 import { getSupabaseSecretKey } from '@/lib/supabase/env';
 import { addReviewer } from './actions';
 import { AddReviewerForm } from './reviewer-form';
@@ -13,14 +13,14 @@ export const metadata: Metadata = { title: 'Team access' };
 
 export default async function TeamPage() {
   const { supabase } = await requireAdmin();
-  const { data: reviewers, error } = await supabase.from('reviewers').select('*').order('team').order('year_of_study', { ascending: false }).order('name');
+  const { data: reviewers, error } = await supabase.from('reviewers').select('*').order('year_of_study', { ascending: false }).order('name');
   if (error) throw error;
 
   return (
     <>
       <PageHeader
         title="Team access"
-        description="Logins for operations and technical team members who help review applications. Each reviewer sees only applicants junior to them who applied for their team, and nothing else in the dashboard."
+        description="Logins for team members who help review applications. Each reviewer sees only applicants junior to them who applied for one of their teams, and nothing else in the dashboard."
       />
 
       {!getSupabaseSecretKey() && (
@@ -35,12 +35,12 @@ export default async function TeamPage() {
           <EmptyState>No reviewers yet. Add the first one below.</EmptyState>
         ) : (
           <table className="admin-table">
-            <thead><tr><th scope="col">Reviewer</th><th scope="col">Team</th><th scope="col">Sees applicants from</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Reviewer</th><th scope="col">Teams</th><th scope="col">Sees applicants from</th><th scope="col">Added</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {reviewers.map((reviewer) => (
                 <tr key={reviewer.user_id}>
                   <td><Link href={`/admin/team/${reviewer.user_id}`}>{reviewer.name}</Link><small>{reviewer.email}</small></td>
-                  <td className="admin-nowrap">{teamLabel(reviewer.team)}<small>{yearLabel(reviewer.year_of_study)}</small></td>
+                  <td>{describeTeams(reviewer.teams)}<small>{yearLabel(reviewer.year_of_study)}</small></td>
                   <td>{describeVisibleYears(reviewer.year_of_study)}</td>
                   <td className="admin-nowrap">{formatDate(reviewer.created_at)}</td>
                   <td className="admin-row-actions"><Link className="admin-link" href={`/admin/team/${reviewer.user_id}`}>Manage</Link></td>

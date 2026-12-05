@@ -25,7 +25,9 @@ test('a team reviewer sees only applications and loses access when removed', asy
   await page.goto('/admin/team');
   await page.getByLabel('Name').fill('Playwright Reviewer');
   await page.getByLabel('Email').fill(reviewerEmail);
-  await page.getByLabel('Team').selectOption('technical');
+  const teams = page.getByRole('group', { name: 'Teams' });
+  await teams.getByLabel('Technical').check();
+  await teams.getByLabel('Design').check();
   await page.getByLabel('Their year').selectOption('3');
   await page.getByRole('button', { name: 'Add reviewer' }).click();
   const secret = (await page.locator('.admin-secret code').textContent()) ?? '';
@@ -36,16 +38,16 @@ test('a team reviewer sees only applications and loses access when removed', asy
   try {
     await signIn(reviewer, reviewerEmail, secret, /\/admin\/applications$/);
     await expect(reviewer.locator('.admin-nav a')).toHaveText(['Applications']);
-    await expect(reviewer.locator('.admin-page-meta')).toHaveText('Technical team · 1st and 2nd year applicants');
+    await expect(reviewer.locator('.admin-page-meta')).toHaveText('Technical and design teams · 1st and 2nd year applicants');
     await expect(reviewer.getByRole('link', { name: 'Form & rubric' })).toHaveCount(0);
     for (const path of ['/admin', '/admin/members', '/admin/team', '/admin/applications/settings']) {
       await reviewer.goto(path);
       await expect(reviewer).toHaveURL(/\/admin\/applications$/);
     }
-    // Every application listed is junior and on the reviewer's team.
+    // Every application listed is junior and for one of the reviewer's teams.
     for (const row of await reviewer.locator('.admin-applications tbody tr').all()) {
       await expect(row).toContainText(/1st year|2nd year/);
-      await expect(row).toContainText('Technical team');
+      await expect(row).toContainText(/Technical team|Design/);
     }
   } finally {
     await page.goto('/admin/team');

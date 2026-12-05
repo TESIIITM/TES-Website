@@ -52,9 +52,11 @@ export function TextArea({ name, label, hint, state, defaultValue, className, ..
 
 export function SelectField({ name, label, hint, state, defaultValue, className, options }: Common & { options: { value: string; label: string }[] }) {
   const { errors, a11y } = describe(name, state, hint);
+  const value = valueOf(name, state, defaultValue);
   return (
     <Frame name={name} label={label} hint={hint} errors={errors} className={className}>
-      <select id={name} name={name} defaultValue={valueOf(name, state, defaultValue)} {...a11y}>
+      {/* React resets a form after its action runs, and a select would fall back to its first option; the key remounts it on the kept value. */}
+      <select key={value} id={name} name={name} defaultValue={value} {...a11y}>
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </Frame>
@@ -70,6 +72,31 @@ export function Checkbox({ name, label, hint, state, defaultChecked }: Omit<Comm
       <label htmlFor={name}>{label}</label>
       {hint && <p className="admin-field-hint" id={`${name}-hint`}>{hint}</p>}
     </div>
+  );
+}
+
+/**
+ * Several choices under one name, as pill checkboxes. The submitted values
+ * travel in form state joined by commas (see readList).
+ */
+export function CheckboxGroup({ name, label, hint, state, defaultValue, options }: Omit<Common, 'defaultValue'> & { defaultValue?: readonly string[]; options: readonly { value: string; label: string }[] }) {
+  const { errors, a11y } = describe(name, state, hint);
+  const chosen = state.values ? (state.values[name] ?? '').split(',') : (defaultValue ?? []);
+  return (
+    <fieldset className="admin-field admin-choices" data-invalid={errors ? '' : undefined} {...a11y}>
+      <legend>{label}</legend>
+      {/* Remounted on the kept choices for the same reason as SelectField. */}
+      <div className="admin-choice-list" key={chosen.join(',')}>
+        {options.map((option) => (
+          <label className="admin-choice" key={option.value}>
+            <input type="checkbox" name={name} value={option.value} defaultChecked={chosen.includes(option.value)} />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {hint && <p className="admin-field-hint" id={`${name}-hint`}>{hint}</p>}
+      {errors && <p className="admin-field-error" id={`${name}-error`}>{errors[0]}</p>}
+    </fieldset>
   );
 }
 

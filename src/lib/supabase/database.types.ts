@@ -147,14 +147,14 @@ export type Database = {
                   ]
                 },"reviewers": {
                   Row: {
-                    "created_at": string,"email": string,"name": string,"team": Database["public"]['Enums']["reviewer_team"],"user_id": string,"year_of_study": string
+                    "created_at": string,"email": string,"name": string,"team": Database["public"]['Enums']["reviewer_team"],"teams": (Database["public"]['Enums']["reviewer_team"])[],"user_id": string,"year_of_study": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"name": string,"team": Database["public"]['Enums']["reviewer_team"],"user_id": string,"year_of_study": string
+                    "created_at"?: string,"email": string,"name": string,"team": Database["public"]['Enums']["reviewer_team"],"teams": (Database["public"]['Enums']["reviewer_team"])[],"user_id": string,"year_of_study": string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"name"?: string,"team"?: Database["public"]['Enums']["reviewer_team"],"user_id"?: string,"year_of_study"?: string
+                    "created_at"?: string,"email"?: string,"name"?: string,"team"?: Database["public"]['Enums']["reviewer_team"],"teams"?: (Database["public"]['Enums']["reviewer_team"])[],"user_id"?: string,"year_of_study"?: string
                   }
                   Relationships: [
                     
@@ -238,7 +238,7 @@ export type Database = {
                            }
           }
           Enums: {
-            "application_status": "pending"|"shortlisted"|"selected"|"rejected","commitment_preference": "long_term"|"short_term"|"mixed","member_group": "faculty"|"student","reviewer_team": "operations"|"technical"
+            "application_status": "pending"|"shortlisted"|"selected"|"rejected","commitment_preference": "long_term"|"short_term"|"mixed","member_group": "faculty"|"student","reviewer_team": "operations"|"technical"|"design"|"promotions"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -354,7 +354,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "shortlisted", "selected", "rejected"],"commitment_preference": ["long_term", "short_term", "mixed"],"member_group": ["faculty", "student"],"reviewer_team": ["operations", "technical"]
+            "application_status": ["pending", "shortlisted", "selected", "rejected"],"commitment_preference": ["long_term", "short_term", "mixed"],"member_group": ["faculty", "student"],"reviewer_team": ["operations", "technical", "design", "promotions"]
           }
         }
 } as const

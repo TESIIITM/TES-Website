@@ -277,7 +277,9 @@ export function recruitmentSettingsSchema(criterionKeys: string[]) {
 /** A team reviewer, added by an admin from the Team access page. */
 export const reviewerSchema = z.object({
   name: required(120),
-  team: z.enum(['operations', 'technical'], { error: 'Choose a team.' }),
+  // Sent as "technical,design" from the checkbox group.
+  teams: z.string().transform((value) => [...new Set(value.split(',').filter(Boolean))])
+    .pipe(z.array(z.enum(['operations', 'technical', 'design', 'promotions'], { error: 'Choose from the listed teams.' })).min(1, 'Choose at least one team.')),
   yearOfStudy: z.enum(['2', '3', '4', '5', 'pg'], { error: 'Choose their year. First years cannot review.' }),
 });
 

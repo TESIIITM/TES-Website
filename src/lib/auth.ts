@@ -6,8 +6,8 @@ import { createSessionClient } from '@/lib/supabase/server';
 import type { Tables } from '@/lib/supabase/database.types';
 
 type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;
-export type Reviewer = Pick<Tables<'reviewers'>, 'name' | 'team' | 'year_of_study'>;
-/** Admins run the whole dashboard. Reviewers see only junior applications for their team. */
+export type Reviewer = Pick<Tables<'reviewers'>, 'name' | 'teams' | 'year_of_study'>;
+/** Admins run the whole dashboard. Reviewers see only junior applications for their teams. */
 export type StaffRole = 'admin' | 'reviewer';
 
 /** Where each kind of staff lands after signing in. */
@@ -18,7 +18,7 @@ export async function staffRoleOf(supabase: SessionClient, userId: string): Prom
   const { data: isAdmin, error } = await supabase.rpc('is_admin');
   if (error) console.error('Admin check failed:', error.code, error.message);
   if (isAdmin === true) return { role: 'admin', reviewer: null };
-  const { data: reviewer } = await supabase.from('reviewers').select('name, team, year_of_study').eq('user_id', userId).maybeSingle();
+  const { data: reviewer } = await supabase.from('reviewers').select('name, teams, year_of_study').eq('user_id', userId).maybeSingle();
   return reviewer ? { role: 'reviewer', reviewer } : { role: null, reviewer: null };
 }
 
