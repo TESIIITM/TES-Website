@@ -24,12 +24,12 @@ async function fetchSiteContent(): Promise<StoredContent> {
   const [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings] = await Promise.all([
     supabase.from('site_settings').select('*').maybeSingle(),
     supabase.from('members').select('*').eq('is_published', true).order('sort_order').order('name'),
-    supabase.from('stories').select('*').eq('is_published', true).order('published_on'),
+    supabase.from('stories').select('*').eq('is_published', true).order('published_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('domains').select('*').order('sort_order'),
-    supabase.from('announcements').select('*').eq('is_published', true).order('published_on', { ascending: false }),
+    supabase.from('announcements').select('*').eq('is_published', true).order('published_on', { ascending: false }).order('created_at', { ascending: false }),
     // Enough rows for the latest week; older weeks are not shown.
     supabase.from('tech_news').select('*').eq('is_published', true).order('week_of', { ascending: false }).order('sort_order').order('created_at').limit(30),
-    supabase.from('instagram_posts').select('*').eq('is_published', true).order('posted_on', { ascending: false }).limit(INSTAGRAM_POST_LIMIT),
+    supabase.from('instagram_posts').select('*').eq('is_published', true).order('posted_on', { ascending: false }).order('created_at', { ascending: false }).limit(INSTAGRAM_POST_LIMIT),
     supabase.from('youtube_videos').select('*').eq('is_published', true).order('published_on', { ascending: false }).order('created_at', { ascending: false }).limit(VIDEO_LIMIT),
     // The featured repository first.
     supabase.from('github_repos').select('*').eq('is_published', true).order('is_featured', { ascending: false }).order('sort_order').order('full_name'),

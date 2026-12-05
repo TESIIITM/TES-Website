@@ -14,7 +14,9 @@ const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 /** A point on a circle of radius r around (120, 120), with 0 degrees at the top. */
 function polar(bearing: number, r: number) {
   const angle = ((bearing - 90) * Math.PI) / 180;
-  return { x: 120 + r * Math.cos(angle), y: 120 + r * Math.sin(angle) };
+  // Rounded so the server and the browser print the same numbers; their sin/cos can differ in the last digit.
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { x: round(120 + r * Math.cos(angle)), y: round(120 + r * Math.sin(angle)) };
 }
 
 export function Principles() {

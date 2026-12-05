@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Instagram' };
 
 export default async function InstagramPage() {
   const { supabase } = await requireAdmin();
-  const { data: posts, error } = await supabase.from('instagram_posts').select('*').order('posted_on', { ascending: false });
+  const { data: posts, error } = await supabase.from('instagram_posts').select('*').order('posted_on', { ascending: false }).order('created_at', { ascending: false });
   if (error) throw error;
 
   return (

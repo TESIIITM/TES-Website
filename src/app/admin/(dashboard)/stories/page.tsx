@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Stories' };
 export default async function StoriesPage() {
   const { supabase } = await requireAdmin();
   const [{ data: stories, error }, { data: settings }] = await Promise.all([
-    supabase.from('stories').select('*').order('published_on', { ascending: false }),
+    supabase.from('stories').select('*').order('published_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('site_settings').select('medium_url, hidden_medium_posts').maybeSingle(),
   ]);
   if (error) throw error;

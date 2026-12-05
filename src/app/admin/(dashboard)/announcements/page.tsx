@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Announcements' };
 
 export default async function AnnouncementsPage() {
   const { supabase } = await requireAdmin();
-  const { data: announcements, error } = await supabase.from('announcements').select('*').order('published_on', { ascending: false });
+  const { data: announcements, error } = await supabase.from('announcements').select('*').order('published_on', { ascending: false }).order('created_at', { ascending: false });
   if (error) throw error;
   const featuredId = announcements.find((item) => item.is_published)?.id;
 
