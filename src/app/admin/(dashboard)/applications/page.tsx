@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { ShareLink } from '@/components/share-link';
-import { requireAdmin } from '@/lib/auth';
+import { requireStaff } from '@/lib/auth';
+import { describeVisibleYears, teamLabel } from '@/lib/reviewers';
 import { readEvaluation } from '@/lib/recruitment/ai-prompt';
 import { commitmentLabel, describeChoices, STATUSES, statusLabel, yearLabel, type ApplicationStatus } from '@/lib/recruitment/options';
 import { scoreApplication } from '@/lib/recruitment/score';
@@ -24,11 +25,12 @@ export default async function ApplicationsPage({ searchParams }: PageProps<'/adm
   const sort: Sort = typeof params.sort === 'string' && params.sort in SORTS ? (params.sort as Sort) : 'newest';
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : '';
 
-  const { supabase } = await requireAdmin();
+  const { supabase, role, reviewer } = await requireStaff();
+  const isAdmin = role === 'admin';
   const [criteria, applications, settings] = await Promise.all([
     loadCriteria(supabase),
     supabase.from('applications').select('id, name, roll_number, year_of_study, roles, domains, department, role, weekly_hours, commitment, status, auto_scores, admin_scores, ai_evaluation, ai_status, email_status, created_at').order('created_at', { ascending: sort === 'oldest' }),
-    supabase.from('recruitment_settings').select('is_open').maybeSingle(),
+    isAdmin ? supabase.from('recruitment_settings').select('is_open').maybeSingle() : Promise.resolve({ data: null }),
   ]);
   if (applications.error) throw applications.error;
 
@@ -55,19 +57,26 @@ export default async function ApplicationsPage({ searchParams }: PageProps<'/adm
 
   return (
     <>
-      <PageHeader
-       
-        title="Applications"
-        description="Everyone who applied through the JOIN TES form. Scores and AI notes help you read; you decide."
-        action={{ href: '/admin/applications/settings', label: 'Form & rubric' }}
-      />
+      {isAdmin ? (
+        <PageHeader
+          title="Applications"
+          description="Everyone who applied through the JOIN TES form. Scores and AI notes help you read; you decide."
+          action={{ href: '/admin/applications/settings', label: 'Form & rubric' }}
+        />
+      ) : (
+        <PageHeader
+          title="Applications"
+          meta={reviewer ? `${teamLabel(reviewer.team)} team · ${describeVisibleYears(reviewer.year_of_study)} applicants` : undefined}
+          description="Applicants junior to you who chose your team. Scores and AI notes help you read; you decide. Admins see every application."
+        />
+      )}
 
-      <div className="admin-recruit-bar">
+      {isAdmin && <div className="admin-recruit-bar">
         <span className="admin-status" data-published={settings.data?.is_open ?? false}>{settings.data?.is_open ? 'Form open' : 'Form closed'}</span>
         <Link className="admin-link" href="/join" target="_blank">Open the form ↗</Link>
         <ShareLink label="Copy form link" className="admin-link admin-share" />
-      </div>
-      {!getSupabaseSecretKey() && (
+      </div>}
+      {isAdmin && !getSupabaseSecretKey() && (
         <div className="admin-notice">
           <p><strong>The form cannot accept applications yet.</strong> Set <code>SUPABASE_SECRET_KEY</code> on the server as described in the README.</p>
         </div>
@@ -91,7 +100,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<'/adm
       </form>
 
       {rows.length === 0 ? (
-        <EmptyState>{applications.data.length === 0 ? 'No applications yet. Share the form link to get started.' : 'No applications match these filters.'}</EmptyState>
+        <EmptyState>{applications.data.length === 0 ? (isAdmin ? 'No applications yet. Share the form link to get started.' : 'No applications for you to review yet.') : 'No applications match these filters.'}</EmptyState>
       ) : (
         <table className="admin-table admin-applications">
           <thead>

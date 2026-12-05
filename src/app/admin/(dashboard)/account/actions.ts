@@ -1,11 +1,11 @@
 'use server';
 
 import { failed, invalid, type FormState } from '@/lib/admin/form-state';
-import { requireAdmin } from '@/lib/auth';
+import { requireStaff } from '@/lib/auth';
 import { changePasswordSchema } from '@/lib/validation';
 
 export async function changePassword(_previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase, user } = await requireAdmin();
+  const { supabase, user } = await requireStaff();
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get('currentPassword'),

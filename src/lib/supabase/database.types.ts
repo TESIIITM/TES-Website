@@ -145,6 +145,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"reviewers": {
+                  Row: {
+                    "created_at": string,"email": string,"name": string,"team": Database["public"]['Enums']["reviewer_team"],"user_id": string,"year_of_study": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"name": string,"team": Database["public"]['Enums']["reviewer_team"],"user_id": string,"year_of_study": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"name"?: string,"team"?: Database["public"]['Enums']["reviewer_team"],"user_id"?: string,"year_of_study"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"site_settings": {
                   Row: {
                     "contact_email": string,"contribution_guide_url": string,"github_url": string,"hidden_medium_posts": (string)[],"id": boolean,"instagram_url": string,"linkedin_url": string,"medium_url": string,"repository_url": string,"updated_at": string
@@ -207,12 +221,24 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "is_admin":
+            "can_review_application":
+{ Args: { "applicant_roles": (string)[],"applicant_year": string }; Returns: boolean
+                           },
+"can_review_resume":
+{ Args: { "path": string }; Returns: boolean
+                           },
+"is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_reviewer":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"year_rank":
+{ Args: { "year": string }; Returns: number
                            }
           }
           Enums: {
-            "application_status": "pending"|"shortlisted"|"selected"|"rejected","commitment_preference": "long_term"|"short_term"|"mixed","member_group": "faculty"|"student"
+            "application_status": "pending"|"shortlisted"|"selected"|"rejected","commitment_preference": "long_term"|"short_term"|"mixed","member_group": "faculty"|"student","reviewer_team": "operations"|"technical"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -328,7 +354,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "application_status": ["pending", "shortlisted", "selected", "rejected"],"commitment_preference": ["long_term", "short_term", "mixed"],"member_group": ["faculty", "student"]
+            "application_status": ["pending", "shortlisted", "selected", "rejected"],"commitment_preference": ["long_term", "short_term", "mixed"],"member_group": ["faculty", "student"],"reviewer_team": ["operations", "technical"]
           }
         }
 } as const

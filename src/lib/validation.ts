@@ -273,3 +273,14 @@ export function recruitmentSettingsSchema(criterionKeys: string[]) {
     ])),
   });
 }
+
+/** A team reviewer, added by an admin from the Team access page. */
+export const reviewerSchema = z.object({
+  name: required(120),
+  team: z.enum(['operations', 'technical'], { error: 'Choose a team.' }),
+  yearOfStudy: z.enum(['2', '3', '4', '5', 'pg'], { error: 'Choose their year. First years cannot review.' }),
+});
+
+export const newReviewerSchema = reviewerSchema.extend({
+  email: z.string().trim().toLowerCase().pipe(z.email('Enter their email address.')).pipe(z.string().max(254)),
+});

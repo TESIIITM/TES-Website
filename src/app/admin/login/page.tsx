@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth';
+import { getSession, HOME } from '@/lib/auth';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { SetupNotice } from '@/components/admin/setup-notice';
 import { LoginForm } from './login-form';
@@ -14,7 +14,7 @@ type Props = { searchParams: Promise<{ denied?: string; link?: string }> };
 export default async function LoginPage({ searchParams }: Props) {
   const configured = isSupabaseConfigured();
   const session = configured ? await getSession() : null;
-  if (session?.isAdmin) redirect('/admin');
+  if (session?.role) redirect(HOME[session.role]);
   const { denied, link } = await searchParams;
 
   return (
@@ -27,9 +27,9 @@ export default async function LoginPage({ searchParams }: Props) {
         <h1>Sign in.</h1>
         {configured ? (
           <>
-            <p>For society maintainers. Accounts are added by an existing admin.</p>
-            {(denied || (session && !session.isAdmin)) && (
-              <p className="admin-message admin-message-error" role="alert">That account does not have access to the dashboard. Sign in with an admin account.</p>
+            <p>For society maintainers and team reviewers. Accounts are added by an admin.</p>
+            {(denied || (session && !session.role)) && (
+              <p className="admin-message admin-message-error" role="alert">That account does not have access to the dashboard. Ask an admin to add you.</p>
             )}
             {link === 'invalid' && (
               <p className="admin-message admin-message-error" role="alert">That link has expired or was already used. Ask an admin to send you a new one.</p>

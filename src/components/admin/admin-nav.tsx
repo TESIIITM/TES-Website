@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Compass, FolderGit2, Images, Inbox, LayoutGrid, Link2, Megaphone, Newspaper, SquarePlay, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Users, X, type LucideIcon } from 'lucide-react';
+import type { StaffRole } from '@/lib/auth';
 
-const items: { href: string; label: string; icon: LucideIcon }[] = [
+const items: { href: string; label: string; icon: LucideIcon; reviewers?: true }[] = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
@@ -16,30 +17,58 @@ const items: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/admin/domains', label: 'Domains', icon: Compass },
   { href: '/admin/github', label: 'GitHub', icon: FolderGit2 },
   { href: '/admin/settings', label: 'Links', icon: Link2 },
-  { href: '/admin/applications', label: 'Applications', icon: Inbox },
+  { href: '/admin/applications', label: 'Applications', icon: Inbox, reviewers: true },
+  { href: '/admin/team', label: 'Team access', icon: KeyRound },
 ];
 
-export function AdminNav() {
-  const pathname = usePathname();
-  const navRef = useRef<HTMLElement>(null);
-  const isCurrent = (href: string) => (href === '/admin' ? pathname === href : pathname.startsWith(href));
+type Props = { role: StaffRole; brand: ReactNode; account: ReactNode };
 
-  // On small screens the nav is one scrolling row; keep the current page in view.
+/**
+ * The dashboard's sidebar. On wide screens it is a column of pills. On tablets
+ * and phones it is a bar with the current page and a menu button that opens
+ * every page as a grid, so nothing scrolls sideways. Reviewers only see the
+ * pages they can use.
+ */
+export function AdminSidebar({ role, brand, account }: Props) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState(pathname);
+  // Close the menu once a link has taken the reviewer somewhere else.
+  if (open && openedAt !== pathname) setOpen(false);
+
+  const visible = items.filter((item) => role === 'admin' || item.reviewers);
+  const isCurrent = (href: string) => (href === '/admin' ? pathname === href : pathname.startsWith(href));
+  const current = visible.find((item) => isCurrent(item.href)) ?? (pathname.startsWith('/admin/account') ? { label: 'Password', icon: KeyRound } : null);
+
   useEffect(() => {
-    const nav = navRef.current;
-    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
-    const offset = current.getBoundingClientRect().left - nav.getBoundingClientRect().left;
-    nav.scrollLeft += offset - (nav.clientWidth - current.offsetWidth) / 2;
-  }, [pathname]);
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const toggle = () => { setOpenedAt(pathname); setOpen((value) => !value); };
 
   return (
-    <nav className="admin-nav" aria-label="Admin" ref={navRef}>
-      {items.map(({ href, label, icon: Icon }) => (
-        <Link key={href} href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
-          <Icon size={17} aria-hidden="true" />{label}
-        </Link>
-      ))}
-    </nav>
+    <aside className="admin-sidebar" data-open={open}>
+      <div className="admin-sidebar-bar">
+        {brand}
+        <button className="admin-menu-toggle" type="button" aria-expanded={open} aria-controls="admin-menu" onClick={toggle}>
+          {current && <span className="admin-menu-current">{current.label}</span>}
+          {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
+        </button>
+      </div>
+      <div className="admin-menu" id="admin-menu">
+        <nav className="admin-nav" aria-label="Admin">
+          {visible.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
+              <Icon size={17} aria-hidden="true" />{label}
+            </Link>
+          ))}
+        </nav>
+        {account}
+      </div>
+    </aside>
   );
 }

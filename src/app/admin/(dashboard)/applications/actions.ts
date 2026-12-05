@@ -4,15 +4,16 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireStaff } from '@/lib/auth';
 import type { Json } from '@/lib/supabase/database.types';
 import { loadCriteria, processApplication } from '@/lib/recruitment/server';
 import { applicationReviewSchema, recruitmentSettingsSchema } from '@/lib/validation';
 
 const LIST = '/admin/applications';
 
+/** Admins and reviewers. Row level security limits reviewers to their own applicants and to these three fields. */
 export async function saveReview(id: string, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireStaff();
   const criteria = await loadCriteria(supabase);
   const keys = criteria.map((criterion) => criterion.key);
   const values = readValues(formData, ['status', 'adminNotes', ...keys.map((key) => `score_${key}`)]);
@@ -26,13 +27,13 @@ export async function saveReview(id: string, _previous: FormState, formData: For
     if (typeof score === 'number') adminScores[key] = score;
   }
 
-  const { error } = await supabase.from('applications').update({
+  const { data: updated, error } = await supabase.from('applications').update({
     status: parsed.data.status,
     admin_notes: data.adminNotes,
     admin_scores: adminScores as NonNullable<Json>,
-  }).eq('id', id);
-  if (error) {
-    console.error('Application review save failed:', error.code, error.message);
+  }).eq('id', id).select('id');
+  if (error || !updated?.length) {
+    if (error) console.error('Application review save failed:', error.code, error.message);
     return failed('The review could not be saved. Try again.', values);
   }
 

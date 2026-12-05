@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { PageHeader } from '@/components/admin/page-header';
 import { SubmitButton } from '@/components/admin/submit-button';
-import { requireAdmin } from '@/lib/auth';
+import { requireStaff } from '@/lib/auth';
 import { readEvaluation } from '@/lib/recruitment/ai-prompt';
 import { readEvidence } from '@/lib/recruitment/evidence';
 import { commitmentLabel, describeChoices, describeOtherClubs, domainQuestion, domainsFor, GENERAL_MENTORSHIP, isStalled, yearLabel } from '@/lib/recruitment/options';
@@ -31,7 +31,8 @@ function Answer({ number, question, children }: { number: number; question: stri
 
 export default async function ApplicationPage({ params }: PageProps<'/admin/applications/[id]'>) {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase, role } = await requireStaff();
+  const isAdmin = role === 'admin';
   const [{ data: application }, criteria] = await Promise.all([
     supabase.from('applications').select('*').eq('id', id).maybeSingle(),
     loadCriteria(supabase),
@@ -95,7 +96,7 @@ export default async function ApplicationPage({ params }: PageProps<'/admin/appl
           <span className="admin-stat-label">Confirmation email</span>
           <strong className="admin-stat-text">{EMAIL_STATUS[application.email_status] ?? application.email_status}</strong>
           {application.email_error && <small title={application.email_error}>{application.email_error.slice(0, 80)}</small>}
-          {canSendEmail && (
+          {isAdmin && canSendEmail && (
             <form action={resendConfirmation.bind(null, application.id)}><SubmitButton pendingLabel="Sending…">{application.email_status === 'sent' ? 'Send again' : 'Retry email'}</SubmitButton></form>
           )}
         </div>
@@ -103,7 +104,7 @@ export default async function ApplicationPage({ params }: PageProps<'/admin/appl
           <span className="admin-stat-label">AI evaluation</span>
           <strong className="admin-stat-text">{AI_STATUS[application.ai_status] ?? application.ai_status}</strong>
           {application.ai_error && <small title={application.ai_error}>{application.ai_error.slice(0, 80)}</small>}
-          {canRunAi && (
+          {isAdmin && canRunAi && (
             <form action={rerunEvaluation.bind(null, application.id)}><SubmitButton pendingLabel="Starting…">{application.ai_status === 'done' ? 'Run again' : application.ai_status === 'pending' ? 'Retry' : 'Run AI'}</SubmitButton></form>
           )}
         </div>
@@ -185,10 +186,12 @@ export default async function ApplicationPage({ params }: PageProps<'/admin/appl
         />
       </section>
 
-      <div className="admin-danger-zone">
-        <DeleteButton action={deleteApplication.bind(null, application.id)} itemName={`${application.name}’s application`} label="Delete application" />
-        <p className="admin-muted">Removes the answers and resume for good, e.g. if the student asks for their data to be deleted.</p>
-      </div>
+      {isAdmin && (
+        <div className="admin-danger-zone">
+          <DeleteButton action={deleteApplication.bind(null, application.id)} itemName={`${application.name}’s application`} label="Delete application" />
+          <p className="admin-muted">Removes the answers and resume for good, e.g. if the student asks for their data to be deleted.</p>
+        </div>
+      )}
     </>
   );
 }

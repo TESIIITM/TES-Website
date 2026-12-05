@@ -1,0 +1,61 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Needs a running Supabase stack, an admin account and SUPABASE_SECRET_KEY on
+// the server, e.g. E2E_ADMIN_EMAIL=… E2E_ADMIN_PASSWORD=… pnpm test:e2e reviewers
+const email = process.env.E2E_ADMIN_EMAIL;
+const password = process.env.E2E_ADMIN_PASSWORD;
+
+test.skip(!email || !password, 'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run the dashboard tests.');
+test.describe.configure({ mode: 'serial' });
+test.use({ viewport: { width: 1280, height: 900 } });
+
+async function signIn(page: Page, login: string, secret: string, landing: RegExp) {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(login);
+  await page.getByLabel('Password').fill(secret);
+  await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(landing);
+}
+
+test('a team reviewer sees only applications and loses access when removed', async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Writes shared data; run once.');
+  const reviewerEmail = `playwright-reviewer-${Date.now()}@example.test`;
+
+  await signIn(page, email!, password!, /\/admin$/);
+  await page.goto('/admin/team');
+  await page.getByLabel('Name').fill('Playwright Reviewer');
+  await page.getByLabel('Email').fill(reviewerEmail);
+  await page.getByLabel('Team').selectOption('technical');
+  await page.getByLabel('Their year').selectOption('3');
+  await page.getByRole('button', { name: 'Add reviewer' }).click();
+  const secret = (await page.locator('.admin-secret code').textContent()) ?? '';
+  expect(secret).toHaveLength(20);
+  await expect(page.locator('.admin-table')).toContainText(reviewerEmail);
+
+  const reviewer = await (await browser.newContext({ baseURL: testInfo.project.use.baseURL })).newPage();
+  try {
+    await signIn(reviewer, reviewerEmail, secret, /\/admin\/applications$/);
+    await expect(reviewer.locator('.admin-nav a')).toHaveText(['Applications']);
+    await expect(reviewer.locator('.admin-page-meta')).toHaveText('Technical team · 1st and 2nd year applicants');
+    await expect(reviewer.getByRole('link', { name: 'Form & rubric' })).toHaveCount(0);
+    for (const path of ['/admin', '/admin/members', '/admin/team', '/admin/applications/settings']) {
+      await reviewer.goto(path);
+      await expect(reviewer).toHaveURL(/\/admin\/applications$/);
+    }
+    // Every application listed is junior and on the reviewer's team.
+    for (const row of await reviewer.locator('.admin-applications tbody tr').all()) {
+      await expect(row).toContainText(/1st year|2nd year/);
+      await expect(row).toContainText('Technical team');
+    }
+  } finally {
+    await page.goto('/admin/team');
+    await page.getByRole('link', { name: 'Playwright Reviewer' }).first().click();
+    await page.getByRole('button', { name: 'Remove reviewer' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page).toHaveURL(/\/admin\/team$/);
+  }
+
+  await reviewer.goto('/admin/applications');
+  await expect(reviewer).toHaveURL(/\/admin\/login/);
+  await expect(page.locator('main')).not.toContainText(reviewerEmail);
+});

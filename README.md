@@ -210,6 +210,13 @@ To take it live, follow [Deploying JOIN TES](docs/deploying-recruitment.md): the
 
 **Email** is sent over SMTP. For the official Google Workspace account, use `smtp.gmail.com` on port 465 with an App Password (the account needs 2-Step Verification, and the Workspace admin must allow App Passwords). Without `SMTP_HOST`, emails are skipped and marked as not set up.
 
+**Team reviewers.** Members of the operations and technical teams can help review without being admins. An admin adds them under **Team access** with their name, email, team and year. The dashboard creates the account with a temporary password and shows it once; send it to them privately, and they change it under **Password**. A reviewer:
+
+- sees only applicants in an earlier year than their own who chose their team (a 3rd-year technical reviewer sees 1st and 2nd-year technical applicants), never batchmates or seniors;
+- can set the status, scores and notes of those applications and open their resumes, and nothing else: no other dashboard page, no deleting, no email or AI reruns.
+
+The database enforces this (`can_review_application()` in the `20261205000000_team_reviewers` migration), not just the pages. Update a reviewer's year each academic year from their page under Team access; removing them deletes their login and keeps their reviews. Applications from before the multiple-roles form store no team, so only admins see those. Adding reviewers needs `SUPABASE_SECRET_KEY` on the server.
+
 To try it locally, add the secret key that `pnpm db:start` prints as `SUPABASE_SECRET_KEY` in `.env.local`. For email, run a test inbox such as Mailpit (`docker run -p 1025:1025 -p 8026:8025 axllent/mailpit`), set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and `MAIL_FROM`, and read the messages at http://127.0.0.1:8026.
 
 ## Security

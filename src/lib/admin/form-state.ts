@@ -9,6 +9,8 @@ export type FormState = {
   fieldErrors?: FieldErrors;
   /** What was submitted, so a failed form can be shown again as typed. */
   values?: Record<string, string>;
+  /** A one-time secret to show once, such as a new temporary password. Never stored or logged. */
+  secret?: string;
 };
 
 export const initialFormState: FormState = { status: 'idle' };

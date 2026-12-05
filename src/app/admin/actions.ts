@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
+import { HOME, staffRoleOf } from '@/lib/auth';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { createSessionClient } from '@/lib/supabase/server';
 import { newPasswordSchema, signInSchema } from '@/lib/validation';
@@ -22,13 +23,13 @@ export async function signIn(_previous: FormState, formData: FormData): Promise<
     return failed('That email and password did not match an account.', values);
   }
 
-  const { data: isAdmin, error: adminCheckError } = await supabase.rpc('is_admin');
-  if (adminCheckError) console.error('Admin check failed:', adminCheckError.code, adminCheckError.message);
-  if (!isAdmin) {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { role } = user ? await staffRoleOf(supabase, user.id) : { role: null };
+  if (!role) {
     await supabase.auth.signOut();
     return failed('This account does not have access to the dashboard.', values);
   }
-  redirect('/admin');
+  redirect(HOME[role]);
 }
 
 /** Sets the password of whoever arrived through an invite or recovery link. */
@@ -50,12 +51,12 @@ export async function setPassword(_previous: FormState, formData: FormData): Pro
     return failed('The password could not be saved. Try again.');
   }
 
-  const { data: isAdmin } = await supabase.rpc('is_admin');
-  if (!isAdmin) {
+  const { role } = await staffRoleOf(supabase, user.id);
+  if (!role) {
     await supabase.auth.signOut();
     redirect('/admin/login?denied=1');
   }
-  redirect('/admin');
+  redirect(HOME[role]);
 }
 
 export async function signOut() {
