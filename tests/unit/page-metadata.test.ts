@@ -14,6 +14,7 @@ describe('readPageMetadata', () => {
     expect(readPageMetadata(html, 'https://lwn.net/Articles/1/')).toEqual({
       title: 'Rust in the "kernel" & beyond',
       summary: 'A look at what shipped.',
+      summaryFirstLine: 'A look at what shipped.',
       source: 'LWN.net',
       imageUrl: 'https://lwn.net/images/rust.png',
     });
@@ -24,6 +25,7 @@ describe('readPageMetadata', () => {
     expect(readPageMetadata(html, 'https://www.example.com/post')).toEqual({
       title: 'Plain title',
       summary: 'Plain summary',
+      summaryFirstLine: 'Plain summary',
       source: 'example.com',
       imageUrl: 'https://cdn.example.com/a.jpg',
     });
@@ -31,7 +33,7 @@ describe('readPageMetadata', () => {
 
   it('ignores insecure images and returns nulls for a bare page', () => {
     const html = page('<meta property="og:image" content="http://example.com/a.jpg">');
-    expect(readPageMetadata(html, 'https://example.com/')).toEqual({ title: null, summary: null, source: 'example.com', imageUrl: null });
+    expect(readPageMetadata(html, 'https://example.com/')).toEqual({ title: null, summary: null, summaryFirstLine: null, source: 'example.com', imageUrl: null });
   });
 
   it('shortens long text at a word boundary', () => {

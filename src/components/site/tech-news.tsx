@@ -21,9 +21,13 @@ export function TechNews({ issue }: { issue: TechNewsIssue }) {
           <li key={item.id}>
             <a className="news-card" href={item.url} target="_blank" rel="noopener noreferrer">
               <div className="news-image">
-                {item.imageUrl
-                  ? <Image src={item.imageUrl} alt="" fill sizes="(max-width: 620px) 90vw, (max-width: 1100px) 45vw, 480px" />
-                  : <span aria-hidden="true">{(item.source ?? hostname(item.url))[0]}</span>}
+                {item.imageUrl ? (
+                  <>
+                    {/* Square and tall images (Instagram's, for one) are shown whole, over a blurred copy that fills the frame. */}
+                    <Image className="news-image-backdrop" src={item.imageUrl} alt="" fill sizes="160px" />
+                    <Image className="news-image-photo" src={item.imageUrl} alt="" fill sizes="(max-width: 620px) 90vw, (max-width: 1100px) 45vw, 480px" />
+                  </>
+                ) : <span aria-hidden="true">{(item.source ?? hostname(item.url))[0]}</span>}
               </div>
               <span className="news-meta"><b>{ordinal(index + 1)}</b>{item.source ?? hostname(item.url)}</span>
               <h3>{item.title} <ArrowUpRight size={18} /></h3>

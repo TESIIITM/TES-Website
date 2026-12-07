@@ -321,3 +321,12 @@ a.admin-stat:hover { border-color: color-mix(in oklch, var(--text), transparent 
   .admin-rubric, .admin-rubric tbody { display: table; width: 100%; }
   .admin-rubric tr { display: table-row; padding: 0; border: 0; border-radius: 0; background: none; }
   .admin-rubric td { display: table-cell !important; padding: 10px 10px 10px 0 !important; border-bottom: 1px solid var(--border) !important; }
+}
+
+/* Placeholder while a dashboard page loads (loading.tsx). */
+.admin-loading { display: grid; gap: 14px; }
+.admin-loading-title, .admin-loading-card { display: block; border-radius: var(--radius-sm); background: var(--accent-soft); animation: admin-pulse 1.2s ease-in-out infinite alternate; }
+.admin-loading-title { width: min(320px, 70%); height: 52px; margin-bottom: 18px; border-radius: 999px; }
+.admin-loading-card { height: 120px; border-radius: var(--radius); }
+@keyframes admin-pulse { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .admin-loading-title, .admin-loading-card { animation: none; } }

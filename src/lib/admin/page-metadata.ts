@@ -1,6 +1,8 @@
 export type PageMetadata = {
   title: string | null;
   summary: string | null;
+  /** The summary's first line, before line breaks are folded into spaces. */
+  summaryFirstLine: string | null;
   source: string | null;
   /** Absolute https URL of the page's share image. */
   imageUrl: string | null;
@@ -64,10 +66,12 @@ export function readPageMetadata(html: string, pageUrl: string): PageMetadata {
   }
   const titleTag = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
   const hostname = new URL(pageUrl).hostname.replace(/^www\./, '');
+  const description = meta['og:description'] ?? meta['twitter:description'] ?? meta.description;
 
   return {
     title: clean(meta['og:title'] ?? meta['twitter:title'] ?? titleTag, LIMITS.title),
-    summary: clean(meta['og:description'] ?? meta['twitter:description'] ?? meta.description, LIMITS.summary),
+    summary: clean(description, LIMITS.summary),
+    summaryFirstLine: clean(description && decodeEntities(description).trim().split(/\r?\n/)[0], LIMITS.summary),
     source: clean(meta['og:site_name'] ?? meta['application-name'], LIMITS.source) ?? hostname,
     imageUrl: httpsUrl(meta['og:image:secure_url'] ?? meta['og:image'] ?? meta['og:image:url'] ?? meta['twitter:image'] ?? meta['twitter:image:src'], pageUrl),
   };
