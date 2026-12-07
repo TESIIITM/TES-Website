@@ -1,6 +1,7 @@
 import { shorten, type PageMetadata } from './page-metadata';
 
 const MAX_CAPTION = 300;
+const MAX_HEADLINE = 120;
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
 /**
@@ -27,6 +28,14 @@ function isoDate(month: string, day: string, year: string): string | null {
   return index === -1 ? null : `${year}-${String(index + 1).padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
+/** Plain text from a caption: mathematical bold letters and Markdown asterisks go. */
+function plainText(text: string): string {
+  return text.normalize('NFKC').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*([^*\s][^*]*?)\*/g, '$1');
+}
+
+/** The caption inside `… - tes_iiitm on October 13, 2026: "caption…"`, and its date. */
+const DATED = / on ([A-Za-z]+) (\d{1,2}), (\d{4}): ?([\s\S]*)$/;
+
 /**
  * Instagram's previews read `14 likes, 0 comments - tes_iiitm on October 13, 2026: "caption…"`.
  * Captions often use mathematical bold letters for emphasis; NFKC turns them back
@@ -34,9 +43,22 @@ function isoDate(month: string, day: string, year: string): string | null {
  */
 export function readInstagramPost(metadata: PageMetadata): { caption: string | null; postedOn: string | null } {
   const summary = metadata.summary ?? '';
-  const dated = summary.match(/ on ([A-Za-z]+) (\d{1,2}), (\d{4}): ?([\s\S]*)$/);
+  const dated = summary.match(DATED);
   const postedOn = dated ? isoDate(dated[1], dated[2], dated[3]) : null;
   const quoted = dated?.[4] ?? metadata.title?.match(/on Instagram: ([\s\S]*)$/)?.[1] ?? '';
-  const caption = quoted.normalize('NFKC').replace(/^"|"\.?$/g, '').replace(/\s+/g, ' ').trim();
+  const caption = plainText(quoted).replace(/^"|"\.?$/g, '').replace(/\s+/g, ' ').trim();
   return { caption: caption ? shorten(caption, MAX_CAPTION) : null, postedOn };
+}
+
+/**
+ * A post linked from Tech news: the caption's first line as the headline and the
+ * rest as the summary, instead of Instagram's `Name on Instagram: "…"` page title.
+ */
+export function readInstagramNews(metadata: PageMetadata): { title: string | null; summary: string | null; source: string } {
+  const { caption } = readInstagramPost(metadata);
+  const firstLine = metadata.summaryFirstLine?.match(DATED)?.[4];
+  const headline = firstLine ? plainText(firstLine).replace(/^"|"\.?$/g, '').replace(/\s+/g, ' ').trim() : '';
+  if (!headline || !caption) return { title: caption ? shorten(caption, MAX_HEADLINE) : metadata.title, summary: null, source: 'Instagram' };
+  const rest = caption.startsWith(headline) ? caption.slice(headline.length).trim() : caption;
+  return { title: shorten(headline, MAX_HEADLINE), summary: rest || null, source: 'Instagram' };
 }

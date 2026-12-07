@@ -441,3 +441,7 @@
   .footer-directory a { min-height: clamp(42px, 6svh, 52px); }
   .footer-directory .footer-label { margin-bottom: clamp(10px, 1.8svh, 18px); }
 }
+
+/* Tech news images keep their own shape: the photo is contained, and a blurred copy fills the rest of the frame. */
+.news-image .news-image-photo { object-fit: contain; }
+.news-image .news-image-backdrop, .news-card:hover .news-image .news-image-backdrop { object-fit: cover; filter: blur(18px); opacity: .45; transform: scale(1.2); }
