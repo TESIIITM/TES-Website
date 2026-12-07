@@ -11,17 +11,17 @@ type Common = {
   className?: string;
 };
 
-function describe(name: string, state: FormState, hint?: ReactNode) {
+export function describe(name: string, state: FormState, hint?: ReactNode) {
   const errors = state.fieldErrors?.[name];
   const ids = [hint && `${name}-hint`, errors && `${name}-error`].filter(Boolean).join(' ');
   return { errors, a11y: { 'aria-invalid': errors ? true : undefined, 'aria-describedby': ids || undefined } };
 }
 
-function valueOf(name: string, state: FormState, defaultValue?: string | number | null) {
+export function valueOf(name: string, state: FormState, defaultValue?: string | number | null) {
   return state.values?.[name] ?? (defaultValue == null ? '' : String(defaultValue));
 }
 
-function Frame({ name, label, hint, errors, className = '', children }: { name: string; label: string; hint?: ReactNode; errors?: string[]; className?: string; children: ReactNode }) {
+export function Frame({ name, label, hint, errors, className = '', children }: { name: string; label: string; hint?: ReactNode; errors?: string[]; className?: string; children: ReactNode }) {
   return (
     <div className={`admin-field ${className}`} data-invalid={errors ? '' : undefined}>
       <label htmlFor={name}>{label}</label>
