@@ -89,6 +89,54 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"hackathon_members": {
+                  Row: {
+                    "created_at": string,"email": string,"github": string | null,"id": string,"name": string,"phone": string | null,"position": number,"roll_number": string,"team_id": string,"year_of_study": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"github"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"position": number,"roll_number": string,"team_id": string,"year_of_study": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"github"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"position"?: number,"roll_number"?: string,"team_id"?: string,"year_of_study"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hackathon_members_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "hackathon_teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"hackathon_settings": {
+                  Row: {
+                    "about": string,"ends_on": string | null,"id": boolean,"is_open": boolean,"max_team_size": number,"min_team_size": number,"prizes": string,"registration_closes_at": string | null,"schedule": string,"starts_on": string | null,"tagline": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string,"ends_on"?: string | null,"id"?: boolean,"is_open"?: boolean,"max_team_size"?: number,"min_team_size"?: number,"prizes"?: string,"registration_closes_at"?: string | null,"schedule"?: string,"starts_on"?: string | null,"tagline"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "about"?: string,"ends_on"?: string | null,"id"?: boolean,"is_open"?: boolean,"max_team_size"?: number,"min_team_size"?: number,"prizes"?: string,"registration_closes_at"?: string | null,"schedule"?: string,"starts_on"?: string | null,"tagline"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"hackathon_teams": {
+                  Row: {
+                    "admin_notes": string | null,"created_at": string,"id": string,"idea": string,"name": string,"problem": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_notes"?: string | null,"created_at"?: string,"id"?: string,"idea": string,"name": string,"problem": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "admin_notes"?: string | null,"created_at"?: string,"id"?: string,"idea"?: string,"name"?: string,"problem"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"instagram_posts": {
                   Row: {
                     "caption": string | null,"created_at": string,"id": string,"image_url": string | null,"is_published": boolean,"posted_on": string,"updated_at": string,"url": string
@@ -232,6 +280,9 @@ export type Database = {
                            },
 "is_reviewer":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"register_hackathon_team":
+{ Args: { "members": Json,"team": Json }; Returns: string
                            },
 "year_rank":
 { Args: { "year": string }; Returns: number

@@ -12,6 +12,7 @@ import '@/styles/layout.css';
 import '@/styles/join.css';
 import '@/styles/hero.css';
 import '@/styles/open-source.css';
+import '@/styles/hackathon.css';
 import { themeInitScript } from '@/lib/theme';
 
 export const metadata: Metadata = {

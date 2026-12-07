@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Users, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
 import type { StaffRole } from '@/lib/auth';
 
 const items: { href: string; label: string; icon: LucideIcon; reviewers?: true }[] = [
@@ -18,6 +18,7 @@ const items: { href: string; label: string; icon: LucideIcon; reviewers?: true }
   { href: '/admin/github', label: 'GitHub', icon: FolderGit2 },
   { href: '/admin/settings', label: 'Links', icon: Link2 },
   { href: '/admin/applications', label: 'Applications', icon: Inbox, reviewers: true },
+  { href: '/admin/hackathon', label: 'Hackathon', icon: Trophy },
   { href: '/admin/team', label: 'Team access', icon: KeyRound },
 ];
 
