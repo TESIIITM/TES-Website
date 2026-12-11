@@ -4,6 +4,7 @@ import { fetchRepository } from '@/lib/github';
 import { createServiceClient } from '@/lib/supabase/server';
 import type { Database, Json, Tables, TablesUpdate } from '@/lib/supabase/database.types';
 import { evaluateApplication } from './ai';
+import { emailLogoUrl } from '@/lib/site-origin';
 import { sendConfirmation } from './email';
 import { automaticAssessment, githubLogins, type VerifiedContribution } from './evidence';
 import { describeChoices, describeOtherClubs } from './options';
@@ -55,7 +56,13 @@ async function verifyContributions(client: ServiceClient, links: string[]): Prom
   return { logins, verified };
 }
 
-type Steps = { checks?: boolean; email?: boolean; ai?: boolean };
+type Steps = {
+  checks?: boolean;
+  email?: boolean;
+  ai?: boolean;
+  /** The site's address, read during the request, for the logo in the email. */
+  origin?: string;
+};
 
 /**
  * Runs after a submission has been saved: automatic checks, the confirmation
@@ -76,7 +83,7 @@ export async function processApplication(id: string, steps: Steps = { checks: tr
   else facts = existingFacts(application);
 
   await Promise.all([
-    steps.email ? runEmail(client, application) : null,
+    steps.email ? runEmail(client, application, steps.origin) : null,
     steps.ai ? runEvaluation(client, application, facts) : null,
   ]);
 }
@@ -109,8 +116,8 @@ async function runChecks(client: ServiceClient, application: Tables<'application
   return evidence.filter((entry) => entry.kind === 'github').map((entry) => entry.text);
 }
 
-async function runEmail(client: ServiceClient, application: Tables<'applications'>) {
-  const result = await sendConfirmation(application.email, application.name);
+async function runEmail(client: ServiceClient, application: Tables<'applications'>, origin?: string) {
+  const result = await sendConfirmation(application.email, application.name, origin ? emailLogoUrl(origin) : null);
   if (result.status === 'failed') console.error('Confirmation email failed for application', application.id, result.error);
   await update(client, application.id, {
     email_status: result.status,

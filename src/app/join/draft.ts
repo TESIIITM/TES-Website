@@ -6,9 +6,10 @@ const SKIP = new Set(['resume', 'website', 'consent']);
 
 export type Draft = Record<string, string>;
 
-export function readDraft(): Draft | null {
+/** `key` lets another form, such as the hackathon registration, keep its own draft. */
+export function readDraft(key = KEY): Draft | null {
   try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const entries = Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && !SKIP.has(entry[0]));
     return entries.length ? Object.fromEntries(entries) : null;
@@ -18,7 +19,7 @@ export function readDraft(): Draft | null {
 }
 
 /** Stored in the shape the server returns, with checkbox picks one per line. */
-export function saveDraft(form: HTMLFormElement) {
+export function saveDraft(form: HTMLFormElement, key = KEY) {
   const data = new FormData(form);
   const draft: Draft = {};
   for (const name of new Set(data.keys())) {
@@ -26,15 +27,15 @@ export function saveDraft(form: HTMLFormElement) {
     draft[name] = data.getAll(name).filter((value) => typeof value === 'string').join('\n');
   }
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(draft));
+    sessionStorage.setItem(key, JSON.stringify(draft));
   } catch {
     // Storage blocked or full: the form still works, it just is not kept.
   }
 }
 
-export function clearDraft() {
+export function clearDraft(key = KEY) {
   try {
-    sessionStorage.removeItem(KEY);
+    sessionStorage.removeItem(key);
   } catch {
     // Nothing was stored.
   }

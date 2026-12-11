@@ -40,7 +40,11 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: '2.2mb' },
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // The logo in TES emails is loaded by mail apps and webmail, from other sites. Later rules win.
+      { source: '/assets/email-logo.png', headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }] },
+    ];
   },
   async redirects() {
     // Paths from the original multi-page site.

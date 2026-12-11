@@ -1,0 +1,59 @@
+import Image from 'next/image';
+import { Check } from 'lucide-react';
+import { yearLabel } from '@/lib/recruitment/options';
+
+export type PassMember = { name: string; year: string; roll: string };
+
+type Props = {
+  title: string;
+  teamName: string;
+  problem: string;
+  members: PassMember[];
+  finale: string | null;
+  registered?: boolean;
+};
+
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('') || '?';
+}
+
+/**
+ * The team's pass, filled in live as the form is typed, and stamped once the
+ * team is registered. Decoration that mirrors the form; the form holds the data.
+ */
+export function TeamPass({ title, teamName, problem, members, finale, registered }: Props) {
+  return (
+    <figure className="hk-pass" data-registered={registered || undefined} aria-label="Your team pass, filled in from the form">
+      <span className="hk-pass-slot" aria-hidden="true" />
+      <div className="hk-pass-head">
+        <span className="hk-pass-brand">
+          <Image className="hk-pass-compass" src="/assets/compass.svg" width={30} height={30} alt="" />
+          <span>{title}</span>
+        </span>
+        <span className="hk-pass-kind">Team pass</span>
+      </div>
+      <div className="hk-pass-body">
+        <p className="hk-pass-label">Team</p>
+        <p className="hk-pass-team" data-empty={!teamName || undefined}>{teamName || 'Your team name'}</p>
+        <p className="hk-pass-problem" data-empty={!problem || undefined}>{problem ? `“${problem.length > 90 ? `${problem.slice(0, 89).trimEnd()}…` : problem}”` : 'The campus problem you will solve'}</p>
+        <ul className="hk-pass-members">
+          {members.map((member, index) => (
+            <li key={index} data-empty={!member.name || undefined}>
+              <span className="hk-pass-avatar" aria-hidden="true">{member.name ? initials(member.name) : index + 1}</span>
+              <span className="hk-pass-person">
+                <b>{member.name || (index === 0 ? 'Team leader' : `Member ${index + 1}`)}</b>
+                <small>{[member.year && yearLabel(member.year), member.roll.toUpperCase()].filter(Boolean).join(' · ') || 'Year · roll number'}</small>
+              </span>
+              {index === 0 && <span className="hk-pass-lead">Lead</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="hk-pass-foot">
+        <span>{finale ? `Finale ${finale}` : 'Finale in January'}</span>
+        <span>On campus</span>
+      </div>
+      {registered && <span className="hk-pass-stamp"><Check size={16} strokeWidth={2.4} aria-hidden="true" />Registered</span>}
+    </figure>
+  );
+}

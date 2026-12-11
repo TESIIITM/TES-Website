@@ -6,7 +6,7 @@ import { fallbackContent } from './fallback';
 import { withGitHubData } from './github-data';
 import { withMediumStories } from './medium-data';
 import { toAnnouncement, toContributorsSection, toDomain, toInstagramPost, toMember, toRepository, toSiteLinks, toStory, toTechNewsIssue, toYouTubeVideo } from './mappers';
-import type { SiteContent } from './types';
+import type { SiteContent, SitePopup } from './types';
 
 /** Instagram posts shown under Gather. */
 const INSTAGRAM_POST_LIMIT = 4;
@@ -19,9 +19,27 @@ export const SITE_CONTENT_TAG = 'site-content';
 /** The site's content plus the Medium posts an admin hid, which only the merge with the feed needs. */
 type StoredContent = { content: SiteContent; hiddenMediumPosts: string[] };
 
+/** A short fingerprint of the popup's wording, so an edit shows it again to people who closed it. */
+type PopupRow = {
+  popup_title: string; popup_body: string; popup_button_label: string; popup_button_href: string;
+  starts_on: string | null; ends_on: string | null; min_team_size: number; max_team_size: number; finale_on: string | null;
+};
+const popupDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+function toPopup(row: PopupRow): SitePopup {
+  const facts: SitePopup['facts'] = [];
+  if (row.starts_on && row.ends_on) facts.push({ icon: 'calendar', text: `Build ${popupDay.format(new Date(row.starts_on))} – ${popupDay.format(new Date(row.ends_on))}` });
+  facts.push({ icon: 'people', text: row.min_team_size === row.max_team_size ? `Teams of ${row.min_team_size}` : `Teams of ${row.min_team_size} to ${row.max_team_size}` });
+  if (row.finale_on) facts.push({ icon: 'cap', text: `Finale ${popupDay.format(new Date(row.finale_on))}, judged by professors` });
+  const words = [row.popup_title, row.popup_body, row.popup_button_label, row.popup_button_href].join('\n');
+  let hash = 0;
+  for (let index = 0; index < words.length; index++) hash = (Math.imul(31, hash) + words.charCodeAt(index)) | 0;
+  return { title: row.popup_title, body: row.popup_body, buttonLabel: row.popup_button_label, href: row.popup_button_href, facts, version: (hash >>> 0).toString(36) };
+}
+
 async function fetchSiteContent(): Promise<StoredContent> {
   const supabase = createPublicClient();
-  const [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings] = await Promise.all([
+  const [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings, hackathon] = await Promise.all([
     supabase.from('site_settings').select('*').maybeSingle(),
     supabase.from('members').select('*').eq('is_published', true).order('sort_order').order('name'),
     supabase.from('stories').select('*').eq('is_published', true).order('published_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -34,9 +52,10 @@ async function fetchSiteContent(): Promise<StoredContent> {
     // The featured repository first.
     supabase.from('github_repos').select('*').eq('is_published', true).order('is_featured', { ascending: false }).order('sort_order').order('full_name'),
     supabase.from('github_settings').select('*').maybeSingle(),
+    supabase.from('hackathon_settings').select('site_button_visible, site_button_label, site_button_detail, popup_visible, popup_title, popup_body, popup_button_label, popup_button_href, starts_on, ends_on, min_team_size, max_team_size, finale_on').maybeSingle(),
   ]);
 
-  const failed = [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings].find((result) => result.error);
+  const failed = [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings, hackathon].find((result) => result.error);
   if (failed?.error) throw new Error(`Could not load site content: ${failed.error.message}`);
 
   const content: SiteContent = {
@@ -50,12 +69,16 @@ async function fetchSiteContent(): Promise<StoredContent> {
     videos: (videos.data ?? []).map(toYouTubeVideo),
     repositories: (repositories.data ?? []).map(toRepository),
     contributors: githubSettings.data ? toContributorsSection(githubSettings.data) : null,
+    hackathonButton: hackathon.data?.site_button_visible
+      ? { label: hackathon.data.site_button_label, detail: hackathon.data.site_button_detail, href: '/hackathon' }
+      : null,
+    popup: hackathon.data?.popup_visible ? toPopup(hackathon.data) : null,
   };
   return { content, hiddenMediumPosts: settings.data?.hidden_medium_posts ?? [] };
 }
 
 // The key changed with the cached shape, so an entry written by an older deploy is never read.
-const getCachedSiteContent = unstable_cache(fetchSiteContent, ['site-content', 'with-hidden-medium-posts'], {
+const getCachedSiteContent = unstable_cache(fetchSiteContent, ['site-content', 'with-popup-facts'], {
   tags: [SITE_CONTENT_TAG],
   revalidate: 3600,
 });

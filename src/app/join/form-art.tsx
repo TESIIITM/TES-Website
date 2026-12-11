@@ -11,7 +11,7 @@ const ORDER = Array.from({ length: COLS * ROWS }, (_, index) => index).sort((a, 
 const LEVEL = (index: number) => 1 + ((index * 2654435761) >>> 0) % 4;
 
 /** A contribution graph that fills a square for every answered question. */
-function Heatmap({ done, total }: { done: number; total: number }) {
+export function Heatmap({ done, total }: { done: number; total: number }) {
   const lit = new Set(ORDER.slice(0, Math.round((done / total) * COLS * ROWS)));
   const size = 11;
   const gap = 3;
@@ -31,7 +31,7 @@ function Heatmap({ done, total }: { done: number; total: number }) {
   );
 }
 
-const octicon = (d: string) => (
+export const octicon = (d: string) => (
   <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 

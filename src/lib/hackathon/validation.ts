@@ -1,19 +1,21 @@
 import { z } from 'zod';
 import type { FieldErrors } from '@/lib/admin/form-state';
 import { YEARS } from '@/lib/recruitment/options';
-import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, memberField } from './options';
+import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, QUESTION_MAX, memberField, parseJudging } from './options';
 
 const required = (max: number) => z.string().trim().min(1, 'Required.').max(max, `Keep this under ${max} characters.`);
+
+const collegeEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Enter an email address.').max(254))
+  .refine((email) => email.endsWith(`@${IIITM_EMAIL_DOMAIN}`), `Use the @${IIITM_EMAIL_DOMAIN} address.`);
 
 const member = z.object({
   name: required(120),
   rollNumber: z.string().trim().toUpperCase().regex(/^[A-Z0-9/_-]{3,30}$/, 'Use the roll number on the ID card, e.g. 2024IMT-045.'),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email('Enter an email address.').max(254))
-    .refine((email) => email.endsWith(`@${IIITM_EMAIL_DOMAIN}`), `Use the @${IIITM_EMAIL_DOMAIN} address.`),
+  email: collegeEmail,
   yearOfStudy: z.enum(YEARS.map((year) => year.value), { error: 'Choose a year.' }),
   // A GitHub username, or a link to the profile.
   github: z
@@ -96,6 +98,14 @@ const optionalDate = z
   .transform((value) => value || null)
   .pipe(z.iso.date({ error: 'Pick a date.' }).nullable());
 
+/** A datetime-local value, read as India time. */
+const indiaDateTime = z
+  .string()
+  .trim()
+  .transform((value) => value || null)
+  .pipe(z.iso.datetime({ local: true, error: 'Pick a date and time.' }).nullable())
+  .transform((value) => (value ? new Date(`${value.length === 16 ? `${value}:00` : value}+05:30`).toISOString() : null));
+
 /** The dashboard's hackathon settings. */
 export const hackathonSettingsSchema = z
   .object({
@@ -107,21 +117,47 @@ export const hackathonSettingsSchema = z
     startsOn: optionalDate,
     endsOn: optionalDate,
     // A datetime-local value, read as India time.
-    registrationClosesAt: z
-      .string()
-      .trim()
-      .transform((value) => value || null)
-      .pipe(z.iso.datetime({ local: true, error: 'Pick a date and time.' }).nullable())
-      .transform((value) => (value ? new Date(`${value.length === 16 ? `${value}:00` : value}+05:30`).toISOString() : null)),
+    registrationClosesAt: indiaDateTime,
+    shortlistOn: optionalDate,
+    submissionDueAt: indiaDateTime,
+    finaleOn: optionalDate,
+    finaleVenue: required(160),
+    rules: required(5000),
+    siteButtonVisible: z.boolean(),
+    siteButtonLabel: required(40),
+    siteButtonDetail: required(60),
+    popupVisible: z.boolean(),
+    popupTitle: required(80),
+    popupBody: required(400),
+    popupButtonLabel: required(40),
+    popupButtonHref: z.string().trim().max(300, 'Keep this under 300 characters.').regex(/^(\/\S*|https:\/\/\S+)$/, 'Use a page on the site, e.g. /hackathon, or a full https:// link.'),
+    judging: required(2000).superRefine((value, context) => {
+      const result = parseJudging(value);
+      if ('error' in result) context.addIssue({ code: 'custom', message: result.error });
+    }),
     minTeamSize: z.coerce.number({ error: 'Use a whole number.' }).int('Use a whole number.').min(1, 'At least 1.').max(6, 'At most 6.'),
     maxTeamSize: z.coerce.number({ error: 'Use a whole number.' }).int('Use a whole number.').min(1, 'At least 1.').max(6, 'At most 6.'),
     prizes: required(1000),
   })
   .refine((data) => data.minTeamSize <= data.maxTeamSize, { path: ['maxTeamSize'], message: 'Must be at least the smallest team size.' })
-  .refine((data) => !data.startsOn || !data.endsOn || data.startsOn <= data.endsOn, { path: ['endsOn'], message: 'Ends before it starts.' });
+  .refine((data) => !data.startsOn || !data.endsOn || data.startsOn <= data.endsOn, { path: ['endsOn'], message: 'Ends before it starts.' })
+  .refine((data) => !data.finaleOn || !data.endsOn || data.endsOn <= data.finaleOn, { path: ['finaleOn'], message: 'The finale comes after the build ends.' });
 
 /** Notes and status for one team. */
 export const hackathonReviewSchema = z.object({
   status: z.enum(['registered', 'shortlisted', 'rejected'], { error: 'Choose a status.' }),
   adminNotes: z.string().trim().max(5000, 'Keep this under 5000 characters.').transform((value) => value || null),
 });
+
+const message = z.string().trim().min(1, 'Write your message.').max(QUESTION_MAX, `Keep this under ${QUESTION_MAX} characters.`);
+
+/** A question to the organisers from /hackathon. */
+export const questionSchema = z.object({
+  name: required(120),
+  email: collegeEmail,
+  subject: z.string().trim().min(3, 'Use at least 3 characters.').max(120, 'Keep this under 120 characters.'),
+  body: message,
+});
+
+/** A follow-up from the asker, or a reply from an admin. */
+export const questionMessageSchema = z.object({ body: message });

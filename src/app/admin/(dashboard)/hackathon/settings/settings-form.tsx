@@ -22,6 +22,22 @@ export function HackathonSettingsForm({ settings }: { settings: HackathonSetting
       <Checkbox name="isOpen" label="Accept registrations" hint="When off, /hackathon shows the details and says registration opens soon." state={state} defaultChecked={settings.is_open} />
 
       <fieldset className="admin-fieldset">
+        <legend>Home page button</legend>
+        <Checkbox name="siteButtonVisible" label="Show a hackathon button on the home page" hint="It sits next to Start contributing and opens /hackathon. Turn it off to hide it." state={state} defaultChecked={settings.site_button_visible} />
+        <TextField name="siteButtonLabel" label="Button text" maxLength={40} required state={state} defaultValue={settings.site_button_label} />
+        <TextField name="siteButtonDetail" label="Second line" maxLength={60} required hint="Shown smaller, under the button text." state={state} defaultValue={settings.site_button_detail} />
+      </fieldset>
+
+      <fieldset className="admin-fieldset">
+        <legend>Home page popup</legend>
+        <Checkbox name="popupVisible" label="Show a popup on the home page" hint="Each visitor sees it once. Changing its words shows it again to everyone." state={state} defaultChecked={settings.popup_visible} />
+        <TextField name="popupTitle" label="Title" maxLength={80} required className="admin-field-wide" state={state} defaultValue={settings.popup_title} />
+        <TextArea name="popupBody" label="Message" rows={3} maxLength={400} required className="admin-field-wide" state={state} defaultValue={settings.popup_body} />
+        <TextField name="popupButtonLabel" label="Button text" maxLength={40} required state={state} defaultValue={settings.popup_button_label} />
+        <TextField name="popupButtonHref" label="Button link" maxLength={300} required hint="A page on the site, e.g. /hackathon, or a full https:// link." state={state} defaultValue={settings.popup_button_href} />
+      </fieldset>
+
+      <fieldset className="admin-fieldset">
         <legend>The page</legend>
         <TextField name="title" label="Name" maxLength={80} required state={state} defaultValue={settings.title} />
         <TextField name="tagline" label="Tagline" maxLength={160} required state={state} defaultValue={settings.tagline} />
@@ -31,12 +47,27 @@ export function HackathonSettingsForm({ settings }: { settings: HackathonSetting
 
       <fieldset className="admin-fieldset">
         <legend>When and who</legend>
-        <TextField name="schedule" label="Where and when" maxLength={200} required className="admin-field-wide" hint="Shown at the top, e.g. Online, during the winter vacation." state={state} defaultValue={settings.schedule} />
-        <TextField name="startsOn" label="Starts" type="date" hint="Optional until the dates are fixed." state={state} defaultValue={settings.starts_on} />
-        <TextField name="endsOn" label="Ends" type="date" state={state} defaultValue={settings.ends_on} />
+        <TextField name="schedule" label="Where and when" maxLength={200} required className="admin-field-wide" hint="Shown at the top, e.g. Online build in the winter vacation, finale on campus in January." state={state} defaultValue={settings.schedule} />
         <TextField name="minTeamSize" label="Smallest team" type="number" inputMode="numeric" min={1} max={6} required state={state} defaultValue={settings.min_team_size} />
         <TextField name="maxTeamSize" label="Largest team" type="number" inputMode="numeric" min={1} max={6} required state={state} defaultValue={settings.max_team_size} />
-        <TextField name="registrationClosesAt" label="Registration closes" type="datetime-local" hint="India time. The form closes by itself after this. Optional." state={state} defaultValue={indiaLocal(settings.registration_closes_at)} />
+      </fieldset>
+
+      <fieldset className="admin-fieldset">
+        <legend>Timeline</legend>
+        <p className="admin-muted admin-field-wide">Each date shows on /hackathon once it is set. Times are India time.</p>
+        <TextField name="registrationClosesAt" label="Registration closes" type="datetime-local" hint="The form closes by itself after this." state={state} defaultValue={indiaLocal(settings.registration_closes_at)} />
+        <TextField name="shortlistOn" label="Shortlist announced" type="date" state={state} defaultValue={settings.shortlist_on} />
+        <TextField name="startsOn" label="Build starts" type="date" state={state} defaultValue={settings.starts_on} />
+        <TextField name="endsOn" label="Build ends" type="date" state={state} defaultValue={settings.ends_on} />
+        <TextField name="submissionDueAt" label="Submissions due" type="datetime-local" state={state} defaultValue={indiaLocal(settings.submission_due_at)} />
+        <TextField name="finaleOn" label="Finale" type="date" hint="On campus, judged by professors." state={state} defaultValue={settings.finale_on} />
+        <TextField name="finaleVenue" label="Finale venue" maxLength={160} required className="admin-field-wide" state={state} defaultValue={settings.finale_venue} />
+      </fieldset>
+
+      <fieldset className="admin-fieldset">
+        <legend>Rule book</legend>
+        <TextArea name="rules" label="Rules" rows={10} maxLength={5000} required className="admin-field-wide" hint="One rule per line, shown as a numbered list." state={state} defaultValue={settings.rules} />
+        <TextArea name="judging" label="How judging works" rows={6} maxLength={2000} required className="admin-field-wide" hint="One criterion per line: Name | weight | what the judges look for. The weights add up to 100." state={state} defaultValue={settings.judging} />
       </fieldset>
 
       <div className="admin-form-actions"><SubmitButton>Save settings</SubmitButton></div>

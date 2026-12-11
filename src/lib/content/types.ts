@@ -145,4 +145,21 @@ export type SiteContent = {
   repositories: Repository[];
   /** `null` when an admin has turned the section off. */
   contributors: ContributorsSection | null;
+  /** The hackathon button in the hero, or `null` while an admin keeps it hidden. */
+  hackathonButton: HackathonButton | null;
+  /** The popup on the home page, or `null` while an admin keeps it off. */
+  popup: SitePopup | null;
+};
+
+export type HackathonButton = { label: string; detail: string; href: string };
+
+/** `version` changes with the wording, so an edited popup shows again to people who closed it. */
+export type SitePopup = {
+  title: string;
+  body: string;
+  buttonLabel: string;
+  href: string;
+  /** Short facts from the hackathon settings, shown with icons. */
+  facts: { icon: 'calendar' | 'people' | 'cap'; text: string }[];
+  version: string;
 };

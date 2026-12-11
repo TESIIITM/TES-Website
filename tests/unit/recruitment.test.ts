@@ -166,6 +166,8 @@ describe('confirmation email', () => {
     expect(email.text).toContain('Team TES\nThe Enigma Society');
     expect(email.html).toContain('Hi &#60;b&#62;Asha&#60;/b&#62;,');
     expect(email.html).not.toContain('<b>Asha');
+    expect(email.html).not.toContain('<img');
+    expect(confirmationEmail('Asha', 'https://example.test/assets/email-logo.png').html).toContain('<img src="https://example.test/assets/email-logo.png"');
   });
 });
 

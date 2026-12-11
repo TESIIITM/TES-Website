@@ -1,152 +1,341 @@
 'use client';
 
-import { useActionState, useState, type ReactNode } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useFormStatus } from 'react-dom';
-import { ArrowRight, Check, Plus, X } from 'lucide-react';
-import { initialFormState, type FormState } from '@/lib/admin/form-state';
+import { ArrowLeft, ArrowRight, Check, Copy } from 'lucide-react';
+import { initialFormState, type FieldErrors, type FormState } from '@/lib/admin/form-state';
 import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, memberField } from '@/lib/hackathon/options';
-import { YEARS } from '@/lib/recruitment/options';
-import { registerTeam } from './actions';
+import { YEARS, yearLabel } from '@/lib/recruitment/options';
+import { clearDraft, readDraft, saveDraft, type Draft } from '../join/draft';
+import { Signature } from '../join/form-art';
+import { PeopleGlyph } from './art';
+import { CountedText, Field } from './field';
+import { TeamPass, type PassMember } from './team-pass';
 
-type Props = { minTeamSize: number; maxTeamSize: number };
-
-type FieldProps = {
-  name: string;
-  label: string;
-  state: FormState;
-  hint?: ReactNode;
-  optional?: boolean;
-  wide?: boolean;
-  children: (a11y: { id: string; name: string; 'aria-invalid'?: true; 'aria-describedby'?: string; defaultValue: string }) => ReactNode;
+type Props = {
+  title: string;
+  minTeamSize: number;
+  maxTeamSize: number;
+  finale: string | null;
+  /** The server action that saves the form: a new registration, or an edit bound to the team's link. */
+  action: (previous: FormState, formData: FormData) => Promise<FormState>;
+  /** An edit starts from the team as saved, and keeps no draft. */
+  edit?: { values: Record<string, string>; closesAt: string | null };
 };
 
-function Field({ name, label, state, hint, optional, wide, children }: FieldProps) {
-  const error = state.fieldErrors?.[name]?.[0];
-  const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ') || undefined;
-  return (
-    <div className={`hack-field${wide ? ' hack-field-wide' : ''}`} data-invalid={error ? '' : undefined}>
-      <label htmlFor={name}>{label}{optional && <span className="hack-optional"> (optional)</span>}</label>
-      {children({ id: name, name, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy, defaultValue: state.values?.[name] ?? '' })}
-      {hint && <p className="hack-hint" id={`${name}-hint`}>{hint}</p>}
-      {error && <p className="hack-error" id={`${name}-error`}>{error}</p>}
-    </div>
-  );
+const DRAFT_KEY = 'tes-hackathon-draft';
+const STEPS = ['Team', 'Members', 'Review'] as const;
+const TEAM_FIELDS = ['teamName', 'problem', 'idea'];
+
+type Snapshot = { teamName: string; problem: string; idea: string; phone: string; members: (PassMember & { email: string })[] };
+
+/** What the form holds now, or what the server sent back before the form exists. */
+function read(form: HTMLFormElement | null, count: number, state: FormState): Snapshot {
+  const data = form ? new FormData(form) : null;
+  const get = (name: string) => String(data ? (data.get(name) ?? '') : (state.values?.[name] ?? '')).trim();
+  return {
+    teamName: get('teamName'),
+    problem: get('problem'),
+    idea: get('idea'),
+    phone: get('leaderPhone'),
+    members: Array.from({ length: count }, (_, index) => ({
+      name: get(memberField(index, 'name')),
+      year: get(memberField(index, 'yearOfStudy')),
+      roll: get(memberField(index, 'rollNumber')),
+      email: get(memberField(index, 'email')),
+    })),
+  };
 }
 
-function MemberFields({ index, state, onRemove }: { index: number; state: FormState; onRemove?: () => void }) {
-  const isLeader = index === 0;
-  return (
-    <fieldset className="hack-member">
-      <legend>
-        <span className="hack-member-mark" aria-hidden="true">{index + 1}</span>
-        {isLeader ? 'Team leader' : `Member ${index + 1}`}
-      </legend>
-      {onRemove && (
-        <button className="hack-remove" type="button" onClick={onRemove} aria-label={`Remove member ${index + 1}`}>
-          <X size={16} aria-hidden="true" />
-        </button>
-      )}
-      <Field name={memberField(index, 'name')} label="Full name" state={state}>
-        {(props) => <input {...props} type="text" autoComplete={isLeader ? 'name' : 'off'} maxLength={120} required />}
-      </Field>
-      <Field name={memberField(index, 'rollNumber')} label="Roll number" state={state}>
-        {(props) => <input {...props} type="text" placeholder="2024IMT-045" autoCapitalize="characters" maxLength={30} required />}
-      </Field>
-      <Field name={memberField(index, 'email')} label="College email" state={state}>
-        {(props) => <input {...props} type="email" placeholder={`you@${IIITM_EMAIL_DOMAIN}`} autoComplete={isLeader ? 'email' : 'off'} maxLength={254} required />}
-      </Field>
-      <Field name={memberField(index, 'yearOfStudy')} label="Year" state={state}>
-        {(props) => (
-          <select {...props} key={props.defaultValue} required>
-            <option value="" disabled>Choose a year</option>
-            {YEARS.map((year) => <option key={year.value} value={year.value}>{year.label}</option>)}
-          </select>
-        )}
-      </Field>
-      {isLeader && (
-        <Field name="leaderPhone" label="Phone" state={state} hint="Only the organisers see it, to reach the team.">
-          {(props) => <input {...props} type="tel" inputMode="tel" placeholder="98765 43210" autoComplete="tel" maxLength={20} required />}
-        </Field>
-      )}
-      <Field name={memberField(index, 'github')} label="GitHub username" state={state} optional>
-        {(props) => <input {...props} type="text" placeholder="octocat" autoCapitalize="off" spellCheck={false} maxLength={80} />}
-      </Field>
-    </fieldset>
-  );
+/** Quick checks before moving on a step. The server checks everything again. */
+function stepErrors(step: number, snapshot: Snapshot, consent: boolean): FieldErrors {
+  const errors: FieldErrors = {};
+  const add = (name: string, message: string) => { errors[name] = [message]; };
+  if (step === 0) {
+    if (snapshot.teamName.length < 2) add('teamName', 'Give your team a name of at least 2 characters.');
+    if (!snapshot.problem) add('problem', 'Describe the problem on campus.');
+    if (!snapshot.idea) add('idea', 'Say how you plan to solve it.');
+  }
+  if (step === 1) {
+    snapshot.members.forEach((member, index) => {
+      if (!member.name) add(memberField(index, 'name'), 'Required.');
+      if (!/^[A-Za-z0-9/_-]{3,30}$/.test(member.roll)) add(memberField(index, 'rollNumber'), 'Use the roll number on the ID card, e.g. 2024IMT-045.');
+      if (!member.email.toLowerCase().endsWith(`@${IIITM_EMAIL_DOMAIN}`)) add(memberField(index, 'email'), `Use the @${IIITM_EMAIL_DOMAIN} address.`);
+      if (!member.year) add(memberField(index, 'yearOfStudy'), 'Choose a year.');
+    });
+    if (snapshot.phone.replace(/\D/g, '').length < 10) add('leaderPhone', 'Enter a phone number with 10 digits.');
+  }
+  if (step === 2 && !consent) add('consent', 'Please confirm to register.');
+  return errors;
 }
 
-function Submit() {
+/** The step a server error belongs to, so the form opens where the problem is. */
+function stepOf(errors: FieldErrors | undefined): number {
+  const keys = Object.keys(errors ?? {});
+  if (keys.some((key) => TEAM_FIELDS.includes(key))) return 0;
+  if (keys.some((key) => key.startsWith('member') || key === 'leaderPhone')) return 1;
+  return keys.length ? 2 : 0;
+}
+
+function Submit({ edit }: { edit: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button className="hack-submit" type="submit" disabled={pending}>
-      {pending ? 'Registering…' : <>Register the team <ArrowRight size={17} aria-hidden="true" /></>}
+    <button className="hk-button hk-button-go" type="submit" disabled={pending} aria-disabled={pending}>
+      {pending ? (edit ? 'Saving…' : 'Registering…') : <>{edit ? 'Save the changes' : 'Register the team'} <Check size={17} aria-hidden="true" /></>}
     </button>
   );
 }
 
-export function RegistrationForm({ minTeamSize, maxTeamSize }: Props) {
-  const [state, formAction] = useActionState(registerTeam, initialFormState);
-  const sent = Number(state.values?.memberCount);
-  const [count, setCount] = useState(Number.isInteger(sent) && sent >= minTeamSize && sent <= maxTeamSize ? sent : minTeamSize);
+/** The leader's edit link, shown once after registering, in case the email does not arrive. */
+function EditLink({ path }: { path: string }) {
+  // Only shown after the action has run, so this is always in the browser.
+  const url = new URL(path, window.location.href).toString();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // The link is on screen to copy by hand.
+    }
+  };
+  return (
+    <div className="hack-link-box">
+      <a href={path} className="hack-link-url">{url}</a>
+      <button className="hack-copy" type="button" onClick={copy}>
+        {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+        {copied ? 'Copied' : 'Copy link'}
+      </button>
+    </div>
+  );
+}
 
-  if (state.status === 'saved') {
+function MemberFields({ index, state }: { index: number; state: FormState }) {
+  const isLeader = index === 0;
+  return (
+    <fieldset className="hk-member">
+      <legend>
+        <span className="hk-member-no" aria-hidden="true">{index + 1}</span>
+        {isLeader ? 'Team leader' : `Member ${index + 1}`}
+        {isLeader && <span className="hk-member-note">registers the team</span>}
+      </legend>
+      <div className="join-grid">
+        <Field name={memberField(index, 'name')} label="Full name" state={state}>
+          {(props) => <input {...props} type="text" autoComplete={isLeader ? 'name' : 'off'} maxLength={120} required />}
+        </Field>
+        <Field name={memberField(index, 'rollNumber')} label="Roll number" state={state}>
+          {(props) => <input {...props} type="text" placeholder="2024IMT-045" autoCapitalize="characters" maxLength={30} required />}
+        </Field>
+        <Field name={memberField(index, 'email')} label="College email" state={state}>
+          {(props) => <input {...props} type="email" placeholder={`you@${IIITM_EMAIL_DOMAIN}`} autoComplete={isLeader ? 'email' : 'off'} maxLength={254} required />}
+        </Field>
+        <Field name={memberField(index, 'yearOfStudy')} label="Year of study" state={state}>
+          {(props) => (
+            <select key={props.defaultValue} {...props} required>
+              <option value="" disabled>Choose a year</option>
+              {YEARS.map((year) => <option key={year.value} value={year.value}>{year.label}</option>)}
+            </select>
+          )}
+        </Field>
+        {isLeader && (
+          <Field name="leaderPhone" label="Phone" state={state} hint="Only the organisers see it, to reach the team.">
+            {(props) => <input {...props} type="tel" inputMode="tel" placeholder="98765 43210" autoComplete="tel" maxLength={20} required />}
+          </Field>
+        )}
+        <Field name={memberField(index, 'github')} label="GitHub username" state={state} optional>
+          {(props) => <input {...props} type="text" placeholder="octocat" autoCapitalize="off" spellCheck={false} maxLength={80} />}
+        </Field>
+      </div>
+    </fieldset>
+  );
+}
+
+export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, action, edit }: Props) {
+  const [result, formAction] = useActionState(action, initialFormState);
+  // Undefined until read after hydration, so the server and first client render match.
+  const [draft, setDraft] = useState<Draft | null>();
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage only exists in the browser.
+  useEffect(() => setDraft(edit ? null : readDraft(DRAFT_KEY)), [edit]);
+  // A returned form has the latest answers; before that, an edit starts from the saved team, and a new one from a draft.
+  const start = edit?.values ?? draft;
+  const state = useMemo(() => (!result.values && start ? { ...result, values: start } : result), [result, start]);
+  useEffect(() => { if (result.status === 'saved' && !edit) clearDraft(DRAFT_KEY); }, [result.status, edit]);
+
+  const sizes = Array.from({ length: maxTeamSize - minTeamSize + 1 }, (_, index) => minTeamSize + index);
+  const sent = Number(state.values?.memberCount);
+  const fromState = Number.isInteger(sent) && sizes.includes(sent) ? sent : minTeamSize;
+  const [count, setCount] = useState(fromState);
+  const [step, setStep] = useState(0);
+  const [clientErrors, setClientErrors] = useState<FieldErrors>({});
+  const [snapshot, setSnapshot] = useState(() => read(null, fromState, state));
+  // A returned form: show what was sent, and open the step with the first problem.
+  const [shownState, setShownState] = useState(state);
+  if (shownState !== state) {
+    setShownState(state);
+    setClientErrors({});
+    // A saved team keeps its pass as it was sent; the server sends no values back.
+    if (state.status !== 'saved') {
+      setCount(fromState);
+      setSnapshot(read(null, fromState, state));
+    }
+    if (state.status === 'error') setStep(stepOf(state.fieldErrors));
+    // A saved edit shows the team as it now stands.
+    if (state.status === 'saved' && edit) setStep(2);
+  }
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const refresh = () => {
+    setSnapshot(read(formRef.current, count, state));
+    if (!edit && draft !== undefined && formRef.current) saveDraft(formRef.current, DRAFT_KEY);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh reads the form itself; these are what change it.
+  useEffect(refresh, [count, draft]);
+
+  const shown: FormState = { ...state, fieldErrors: { ...state.fieldErrors, ...clientErrors } };
+  const go = (next: number) => {
+    if (next > step) {
+      const current = read(formRef.current, count, state);
+      const consent = Boolean(formRef.current?.querySelector<HTMLInputElement>('#consent')?.checked);
+      const errors = stepErrors(step, current, consent);
+      setClientErrors(errors);
+      if (Object.keys(errors).length) {
+        formRef.current?.querySelector<HTMLElement>(`[name="${Object.keys(errors)[0]}"]`)?.focus();
+        return;
+      }
+    } else {
+      setClientErrors({});
+    }
+    setStep(next);
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  // The last check happens here too, so a missing tick shows at once instead of after a round trip.
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const consent = Boolean(formRef.current?.querySelector<HTMLInputElement>('#consent')?.checked);
+    const errors = stepErrors(2, read(formRef.current, count, state), consent);
+    if (Object.keys(errors).length) {
+      event.preventDefault();
+      setClientErrors(errors);
+    }
+  };
+  // Enter in a field moves on a step instead of sending the form early.
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === 'Enter' && step < 2 && (event.target as HTMLElement).tagName === 'INPUT') {
+      event.preventDefault();
+      go(step + 1);
+    }
+  };
+
+  const pass = <TeamPass title={title} teamName={snapshot.teamName} problem={snapshot.problem} members={snapshot.members} finale={finale} registered={state.status === 'saved' && !edit} />;
+
+  if (state.status === 'saved' && !edit) {
     return (
-      <div className="hack-done" role="status">
-        <span className="hack-done-mark" aria-hidden="true"><Check size={22} /></span>
-        <h2>{state.message ? <>{state.message} is registered.</> : 'Your team is registered.'}</h2>
-        <p>Thank you. The organisers will contact your team leader with the next steps before the hackathon begins. Follow TES on Instagram for updates.</p>
+      <div className="hk-register-grid">
+        <section className="hk-done" role="status">
+          <span className="join-done-mark"><Check size={28} /></span>
+          <h3>{state.message ? `${state.message} is registered.` : 'Your team is registered.'}</h3>
+          <p>We have emailed your team leader a confirmation, and told each member they are on the team. Until registration closes, the team can be changed from this private link, which is in the email too:</p>
+          {state.secret && <EditLink path={state.secret} />}
+          <p className="hk-done-note">Keep the link to yourself: anyone with it can change the registration. Shortlisted teams hear by email and phone.</p>
+        </section>
+        <div className="hk-pass-wrap">{pass}</div>
       </div>
     );
   }
 
   return (
-    // Remounted after each attempt, so the fields show what was sent.
-    <form key={JSON.stringify(state.values ?? null)} className="hack-form" action={formAction} noValidate>
-      {state.status === 'error' && state.message && <p className="hack-message" role="alert">{state.message}</p>}
+    <div className="hk-register-grid" ref={topRef}>
+      <div className="hk-wizard">
+        <ol className="hk-steps" aria-label="Registration steps">
+          {STEPS.map((label, index) => (
+            <li key={label} data-state={index < step ? 'done' : index === step ? 'now' : 'next'} aria-current={index === step ? 'step' : undefined}>
+              <button type="button" onClick={() => go(index)} disabled={index > step}>
+                <span className="hk-step-mark" aria-hidden="true">{index < step ? <Check size={14} strokeWidth={2.4} /> : index + 1}</span>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ol>
 
-      {/* Hidden from people; bots that fill it are ignored. */}
-      <div className="hack-trap" aria-hidden="true">
-        <label htmlFor="website">Website</label>
-        <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        {/* Remounted after each attempt, so the fields show what was sent. */}
+        <form key={JSON.stringify(state.values ?? null)} ref={formRef} className="hk-form" action={formAction} onInput={refresh} onChange={refresh} onKeyDown={onKeyDown} onSubmit={onSubmit} noValidate>
+          {state.status === 'error' && state.message && <p className="join-message" role="alert">{state.message}</p>}
+          {state.status === 'saved' && edit && <p className="hack-sent" role="status">Changes saved. We have emailed the team leader the team as it now stands.</p>}
+          <div className="join-trap" aria-hidden="true">
+            <label htmlFor="website">Website</label>
+            <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+          </div>
+
+          <fieldset className="hk-step" hidden={step !== 0}>
+            <legend className="hk-step-title">Your team and the problem you will solve</legend>
+            <Field name="teamName" label="Team name" state={shown} wide>
+              {(props) => <input {...props} type="text" maxLength={60} required />}
+            </Field>
+            <Field name="problem" label="The campus problem" state={shown} wide hint="What is not working on campus today, who it affects, and how often.">
+              {(props) => <CountedText {...props} rows={4} max={PROBLEM_MAX} />}
+            </Field>
+            <Field name="idea" label="Your idea" state={shown} wide hint="How you plan to solve it, and what you might build. It can change while you build.">
+              {(props) => <CountedText {...props} rows={4} max={IDEA_MAX} />}
+            </Field>
+            <div className="hk-step-nav"><span /><button className="hk-button" type="button" onClick={() => go(1)}>Next: members <ArrowRight size={17} aria-hidden="true" /></button></div>
+          </fieldset>
+
+          <fieldset className="hk-step" hidden={step !== 1}>
+            <legend className="hk-step-title">Who is in the team</legend>
+            <div className="join-question join-question-wide" data-invalid={shown.fieldErrors?.memberCount ? '' : undefined}>
+              <div className="join-question-head" id="memberCount-label"><span className="join-label">How many people are in your team?</span></div>
+              <p className="join-hint" id="memberCount-hint">All IIITM students with their @{IIITM_EMAIL_DOMAIN} email. Each student can be on one team only.</p>
+              <div className="join-choices hk-sizes" role="radiogroup" aria-labelledby="memberCount-label" aria-describedby="memberCount-hint">
+                {sizes.map((size) => (
+                  <label key={size} className="join-choice">
+                    <input type="radio" name="memberCount" value={size} checked={count === size} onChange={() => setCount(size)} />
+                    <span><b>{size} people</b><PeopleGlyph count={size} /></span>
+                  </label>
+                ))}
+              </div>
+              {shown.fieldErrors?.memberCount && <p className="join-error">{shown.fieldErrors.memberCount[0]}</p>}
+            </div>
+            {Array.from({ length: count }, (_, index) => <MemberFields key={index} index={index} state={shown} />)}
+            <div className="hk-step-nav">
+              <button className="hk-button hk-button-quiet" type="button" onClick={() => go(0)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>
+              <button className="hk-button" type="button" onClick={() => go(2)}>Next: review <ArrowRight size={17} aria-hidden="true" /></button>
+            </div>
+          </fieldset>
+
+          <fieldset className="hk-step" hidden={step !== 2}>
+            <legend className="hk-step-title">Check it, sign it, send it</legend>
+            <dl className="hk-review">
+              <div><dt>Team</dt><dd>{snapshot.teamName || '—'}</dd><button type="button" onClick={() => go(0)}>Edit</button></div>
+              <div><dt>Problem</dt><dd>{snapshot.problem || '—'}</dd></div>
+              <div><dt>Idea</dt><dd>{snapshot.idea || '—'}</dd></div>
+              <div>
+                <dt>Members</dt>
+                <dd>
+                  <ul>
+                    {snapshot.members.map((member, index) => (
+                      <li key={index}><b>{member.name || '—'}</b> {[member.year && yearLabel(member.year), member.roll.toUpperCase(), member.email].filter(Boolean).join(' · ')}{index === 0 && snapshot.phone ? ` · ${snapshot.phone}` : ''}</li>
+                    ))}
+                  </ul>
+                </dd>
+                <button type="button" onClick={() => go(1)}>Edit</button>
+              </div>
+            </dl>
+            {edit && <p className="hk-edit-note">{edit.closesAt ? `You can keep changing the team until registration closes on ${edit.closesAt}.` : 'You can keep changing the team until registration closes.'} New members are told they are on the team.</p>}
+            <div className="join-consent" data-invalid={shown.fieldErrors?.consent ? '' : undefined}>
+              <input id="consent" name="consent" type="checkbox" defaultChecked={state.values?.consent === 'on'} aria-describedby={shown.fieldErrors?.consent ? 'consent-error' : 'consent-hint'} />
+              <label htmlFor="consent">Everyone in this team has agreed to take part and to follow the rules.</label>
+              <p className="join-hint" id="consent-hint">TES keeps these details only to run the hackathon. Only the organisers see them.</p>
+              {shown.fieldErrors?.consent && <p className="join-error" id="consent-error">{shown.fieldErrors.consent[0]}</p>}
+            </div>
+            <div className="hk-step-nav hk-send">
+              <button className="hk-button hk-button-quiet" type="button" onClick={() => go(1)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>
+              <Signature />
+              <Submit edit={Boolean(edit)} />
+            </div>
+          </fieldset>
+        </form>
       </div>
-      <input type="hidden" name="memberCount" value={count} />
-
-      <fieldset className="hack-group">
-        <legend>Your team</legend>
-        <Field name="teamName" label="Team name" state={state} wide>
-          {(props) => <input {...props} type="text" maxLength={60} required />}
-        </Field>
-        <Field name="problem" label="The campus problem" state={state} wide hint="What is not working on campus today, and who it affects.">
-          {(props) => <textarea {...props} rows={4} maxLength={PROBLEM_MAX} required />}
-        </Field>
-        <Field name="idea" label="Your idea" state={state} wide hint="How you plan to solve it, and what you might build. It can change during the hackathon.">
-          {(props) => <textarea {...props} rows={4} maxLength={IDEA_MAX} required />}
-        </Field>
-      </fieldset>
-
-      <div className="hack-group">
-        <div className="hack-group-head">
-          <h3>Members</h3>
-          <p>{minTeamSize === maxTeamSize ? `${minTeamSize} per team` : `${minTeamSize} to ${maxTeamSize} per team`}, all IIITM students with their @{IIITM_EMAIL_DOMAIN} email. The leader registers everyone.</p>
-        </div>
-        {state.fieldErrors?.memberCount && <p className="hack-error" role="alert">{state.fieldErrors.memberCount[0]}</p>}
-        {Array.from({ length: count }, (_, index) => (
-          <MemberFields key={index} index={index} state={state} onRemove={index === count - 1 && count > minTeamSize ? () => setCount(count - 1) : undefined} />
-        ))}
-        {count < maxTeamSize && (
-          <button className="hack-add" type="button" onClick={() => setCount(count + 1)}>
-            <Plus size={16} aria-hidden="true" /> Add a member
-          </button>
-        )}
-      </div>
-
-      <div className="hack-consent" data-invalid={state.fieldErrors?.consent ? '' : undefined}>
-        <input id="consent" name="consent" type="checkbox" defaultChecked={state.values?.consent === 'on'} aria-describedby={state.fieldErrors?.consent ? 'consent-error' : undefined} />
-        <label htmlFor="consent">Everyone in this team has agreed to take part, and to TES keeping these details to run the hackathon.</label>
-        {state.fieldErrors?.consent && <p className="hack-error" id="consent-error">{state.fieldErrors.consent[0]}</p>}
-      </div>
-
-      <Submit />
-    </form>
+      <div className="hk-pass-wrap">{pass}</div>
+    </div>
   );
 }

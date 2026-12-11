@@ -20,12 +20,13 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : '';
 
   const { supabase } = await requireAdmin();
-  const [settings, teams] = await Promise.all([
+  const [settings, teams, waiting] = await Promise.all([
     supabase.from('hackathon_settings').select('is_open, registration_closes_at, min_team_size, max_team_size').maybeSingle(),
     supabase.from('hackathon_teams')
       .select('id, name, problem, status, created_at, hackathon_members(name, roll_number, email, year_of_study, position)')
       .order('created_at', { ascending: false })
       .order('position', { referencedTable: 'hackathon_members' }),
+    supabase.from('hackathon_questions').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
   ]);
   if (teams.error) throw teams.error;
 
@@ -58,6 +59,7 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
       <div className="admin-recruit-bar">
         <span className="admin-status" data-published={open}>{open ? 'Registration open' : 'Registration closed'}</span>
         <span className="admin-muted">{teams.data.length} {teams.data.length === 1 ? 'team' : 'teams'} · {participants} {participants === 1 ? 'participant' : 'participants'}</span>
+        <Link className="admin-link" href="/admin/hackathon/questions">Questions{waiting.count ? ` · ${waiting.count} waiting` : ''}</Link>
         <Link className="admin-link" href="/hackathon" target="_blank">Open the page ↗</Link>
         <ShareLink path="/hackathon" label="Copy page link" title="TES Hackathon" className="admin-link admin-share" />
         {teams.data.length > 0 && <a className="admin-link" href="/admin/hackathon/export" download>Download CSV</a>}

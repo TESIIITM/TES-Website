@@ -10,6 +10,13 @@ import { TeamReviewForm } from '../review-form';
 
 export const metadata: Metadata = { title: 'Hackathon team' };
 
+const EMAIL_NOTE: Record<string, string> = {
+  sent: 'confirmation emailed',
+  disabled: 'no confirmation email: email is not set up',
+  failed: 'confirmation email failed',
+  pending: 'confirmation email not sent yet',
+};
+
 const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 
 export default async function HackathonTeamPage({ params }: PageProps<'/admin/hackathon/[id]'>) {
@@ -29,7 +36,7 @@ export default async function HackathonTeamPage({ params }: PageProps<'/admin/ha
       <PageHeader
         meta={`${hackathonStatusLabel(team.status)} · ${team.hackathon_members.length} members`}
         title={team.name}
-        description={<>Registered {dateTime.format(new Date(team.created_at))}{leader && <> · leader <a className="admin-link" href={`mailto:${leader.email}`}>{leader.email}</a>{leader.phone && <> · <a className="admin-link" href={`tel:${leader.phone}`}>{leader.phone}</a></>}</>}</>}
+        description={<>Registered {dateTime.format(new Date(team.created_at))}{leader && <> · leader <a className="admin-link" href={`mailto:${leader.email}`}>{leader.email}</a>{leader.phone && <> · <a className="admin-link" href={`tel:${leader.phone}`}>{leader.phone}</a></>}</>}{' · '}<span title={team.email_error ?? undefined}>{EMAIL_NOTE[team.email_status ?? 'pending']}</span></>}
         back={{ href: '/admin/hackathon', label: 'Hackathon' }}
       />
 

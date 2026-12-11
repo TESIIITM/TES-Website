@@ -10,6 +10,7 @@ import { Explorer } from './explorer';
 import { Footer } from './footer';
 import { Header } from './header';
 import { Hero } from './hero';
+import { HomePopup } from './home-popup';
 import { isPanel, isSection, type Navigate, type Panel } from './navigation';
 import { JoinPath } from './join-path';
 import { People } from './people';
@@ -81,7 +82,8 @@ export function SiteShell({ content }: { content: SiteContent }) {
       <a className="skip-link" href="#explore">Skip to content</a>
       <Header navigate={navigate} onCommand={openCommand} githubUrl={content.links.github} panel={panel} />
       <main>
-        <Hero navigate={navigate} />
+        <Hero navigate={navigate} hackathon={content.hackathonButton} />
+        {content.popup && <HomePopup popup={content.popup} />}
         <div className="site-sections">
           <About domains={content.domains} />
           <Explorer panel={panel} onPanel={(value) => navigate(value, false)} content={content} />

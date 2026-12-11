@@ -1,5 +1,11 @@
+/** The TES logo at the top of an email card, or nothing when the site's address is unknown. */
+export function emailLogo(url: string | null | undefined): string {
+  if (!url) return '';
+  return `<img src="${escapeHtml(url)}" width="173" height="48" alt="The Enigma Society" style="display:block;width:173px;height:48px;margin:0 0 28px;border:0;">`;
+}
+
 /** The confirmation an applicant receives, as plain text and HTML. */
-export function confirmationEmail(name: string): { subject: string; text: string; html: string } {
+export function confirmationEmail(name: string, logoUrl?: string | null): { subject: string; text: string; html: string } {
   const firstName = name.trim().split(/\s+/)[0] || name.trim();
   const paragraphs = [
     'Thank you for showing interest in joining TES (The Enigma Society)!',
@@ -12,6 +18,7 @@ export function confirmationEmail(name: string): { subject: string; text: string
 <html lang="en">
   <body style="margin:0;padding:24px;background:#f4f3ef;font-family:Arial,Helvetica,sans-serif;color:#1b1b1b;">
     <div style="max-width:560px;margin:0 auto;padding:32px;background:#ffffff;border:1px solid #dddcd6;">
+      ${emailLogo(logoUrl)}
       <p style="margin:0 0 16px;font-size:16px;">Hi ${escapeHtml(firstName)},</p>
       ${paragraphs.map((paragraph) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">${paragraph}</p>`).join('\n      ')}
       <p style="margin:24px 0 0;font-size:15px;line-height:1.6;">Regards,<br><strong>Team TES</strong><br>The Enigma Society</p>

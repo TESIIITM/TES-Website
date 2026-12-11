@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { describeTeamSize, isRegistrationOpen, memberField, prizeLines } from '@/lib/hackathon/options';
-import { hackathonSettingsSchema, parseRegistration, registrationFields } from '@/lib/hackathon/validation';
+import { describeTeamSize, hackathonTimeline, isRegistrationOpen, memberField, parseJudging, prizeLines } from '@/lib/hackathon/options';
+import { memberNoticeEmail, questionReplyEmail, registrationEmail } from '@/lib/hackathon/email';
+import { hackathonSettingsSchema, parseRegistration, questionSchema, registrationFields } from '@/lib/hackathon/validation';
 
 const sizes = { minTeamSize: 2, maxTeamSize: 4 };
 
@@ -81,6 +82,9 @@ describe('hackathon settings', () => {
   const settings = {
     isOpen: true, title: 'TES Hackathon', tagline: 'Solve a campus problem.', about: 'About.', schedule: 'Online.',
     startsOn: '2026-12-26', endsOn: '2027-01-02', registrationClosesAt: '2026-12-24T23:59', minTeamSize: '2', maxTeamSize: '4', prizes: 'Prizes',
+    shortlistOn: '2026-12-25', submissionDueAt: '2027-01-02T23:59', finaleOn: '2027-01-17', finaleVenue: 'On campus',
+    rules: 'Rule one\nRule two', siteButtonVisible: false, siteButtonLabel: 'TES Hackathon', siteButtonDetail: 'Register your team',
+    popupVisible: false, popupTitle: 'Open', popupBody: 'Come build.', popupButtonLabel: 'Register', popupButtonHref: '/hackathon', judging: 'Execution | 60 | Does it work?\nPresentation | 40 | A clear demo.',
   };
 
   it('reads the closing time as India time', () => {
@@ -90,6 +94,25 @@ describe('hackathon settings', () => {
   it('keeps sizes and dates in order', () => {
     const result = hackathonSettingsSchema.safeParse({ ...settings, minTeamSize: '5', endsOn: '2026-12-01' });
     expect(result.success ? [] : result.error.issues.map((issue) => issue.path[0]).sort()).toEqual(['endsOn', 'maxTeamSize']);
+    const late = hackathonSettingsSchema.safeParse({ ...settings, finaleOn: '2027-01-01' });
+    expect(late.success ? [] : late.error.issues.map((issue) => issue.path[0])).toEqual(['finaleOn']);
+  });
+
+  it('takes a site page or an https link for the popup button', () => {
+    for (const href of ['/hackathon', '/hackathon#register', 'https://example.test/form']) expect(hackathonSettingsSchema.safeParse({ ...settings, popupButtonHref: href }).success).toBe(true);
+    for (const href of ['hackathon', 'http://example.test', 'javascript:alert(1)', '/a b']) expect(hackathonSettingsSchema.safeParse({ ...settings, popupButtonHref: href }).success).toBe(false);
+  });
+
+  it('checks the judging criteria', () => {
+    expect(parseJudging(settings.judging)).toEqual({ criteria: [
+      { name: 'Execution', weight: 60, detail: 'Does it work?' },
+      { name: 'Presentation', weight: 40, detail: 'A clear demo.' },
+    ] });
+    expect(parseJudging('Execution | 60 | Does it work?')).toEqual({ error: 'The weights add up to 60; they should add up to 100.' });
+    expect(parseJudging('Execution, 100')).toEqual({ error: 'Line 1: write it as Name | weight | what the judges look for.' });
+    expect(parseJudging('Execution | lots | Does it work?')).toEqual({ error: 'Line 1: the weight is a whole number from 1 to 100.' });
+    const result = hackathonSettingsSchema.safeParse({ ...settings, judging: 'Execution | 50 | Works.' });
+    expect(result.success ? [] : result.error.issues.map((issue) => issue.path[0])).toEqual(['judging']);
   });
 
   it('describes team sizes and prize lines', () => {
@@ -97,5 +120,83 @@ describe('hackathon settings', () => {
     expect(describeTeamSize(1, 4)).toBe('Solo or teams up to 4');
     expect(describeTeamSize(3, 3)).toBe('Teams of 3');
     expect(prizeLines('Prizes\n\n  Certificates  \n')).toEqual(['Prizes', 'Certificates']);
+  });
+});
+
+describe('hackathonTimeline', () => {
+  const settings = {
+    registration_closes_at: '2026-12-22T18:29:00Z', shortlist_on: '2026-12-25', starts_on: '2026-12-26', ends_on: '2027-01-10',
+    submission_due_at: '2027-01-10T18:29:00Z', finale_on: '2027-01-17', finale_venue: 'On campus',
+  };
+  const states = (now: string) => hackathonTimeline(settings, new Date(now)).map((step) => `${step.key}:${step.state}${step.live ? ' live' : ''}`);
+
+  it('lists the milestones in order, the next one marked', () => {
+    expect(states('2026-12-12T12:00:00Z')).toEqual(['registration:now', 'shortlist:next', 'build:next', 'submission:next', 'finale:next']);
+  });
+
+  it('marks a milestone that is under way as live', () => {
+    expect(states('2027-01-02T12:00:00Z')).toEqual(['registration:done', 'shortlist:done', 'build:now live', 'submission:next', 'finale:next']);
+    expect(states('2027-02-01T12:00:00Z').every((state) => state.endsWith(':done'))).toBe(true);
+  });
+
+  it('leaves out milestones without dates', () => {
+    expect(hackathonTimeline({ ...settings, shortlist_on: null, starts_on: null }, new Date('2026-12-12')).map((step) => step.key)).toEqual(['registration', 'submission', 'finale']);
+  });
+});
+
+describe('questionSchema', () => {
+  it('takes a college email only, and normalises it', () => {
+    const question = { name: 'Sample Asker', email: ' Sample@IIITM.ac.in ', subject: 'Teams?', body: 'Can a team have 5?' };
+    expect(questionSchema.parse(question).email).toBe('sample@iiitm.ac.in');
+    const outside = questionSchema.safeParse({ ...question, email: 'sample@example.test', body: ' ' });
+    expect(outside.success ? [] : outside.error.issues.map((issue) => issue.path[0]).sort()).toEqual(['body', 'email']);
+  });
+});
+
+describe('questionReplyEmail', () => {
+  it('carries the reply in full, escaped, with the private link', () => {
+    const email = questionReplyEmail({ name: 'Sample Asker', subject: 'Teams?', reply: 'Yes.\n\n<b>Any</b> year & branch.', link: 'https://example.test/hackathon/questions/abc' });
+    expect(email.subject).toBe('Re: Teams?');
+    expect(email.text).toContain('Hi Sample,');
+    expect(email.text).toContain('Yes.\n\n<b>Any</b> year & branch.');
+    expect(email.text).toContain('https://example.test/hackathon/questions/abc');
+    expect(email.html).toContain('&#60;b&#62;Any&#60;/b&#62; year &#38; branch.');
+    expect(email.html).not.toContain('<b>Any</b>');
+    expect(email.html).toContain('>Yes.</p>');
+    expect(email.html).toContain('src="https://example.test/assets/email-logo.png"');
+    expect(questionReplyEmail({ name: 'A', subject: 'B', reply: 'One\nTwo', link: 'https://example.test/q' }).html).toContain('One<br>Two');
+  });
+});
+
+describe('team emails', () => {
+  const members = [
+    { name: 'Sample Leader', year: '2nd year', roll: '2024IMT-001', email: 'leader@iiitm.ac.in' },
+    { name: 'Sample <b>Member</b>', year: '1st year', roll: '2025IMT-002', email: 'member@iiitm.ac.in' },
+  ];
+  const base = { leader: 'Sample Leader', team: 'Mess & Menu', problem: 'The menu is on paper.', members, link: 'https://example.test/hackathon/team/abc', closesAt: '22 Dec, 11:59 pm', shortlistOn: '25 Dec' };
+
+  it('confirms the registration with the team, the dates and the edit link', () => {
+    const email = registrationEmail(base);
+    expect(email.subject).toBe('Mess & Menu is registered for the TES Hackathon');
+    expect(email.text).toContain('Hi Sample,');
+    expect(email.text).toContain('until registration closes on 22 Dec, 11:59 pm');
+    expect(email.text).toContain('announces the shortlist on 25 Dec');
+    expect(email.text).toContain('https://example.test/hackathon/team/abc');
+    expect(email.html).toContain('Edit your registration');
+    expect(email.html).toContain('Mess &#38; Menu');
+    expect(email.html).toContain('Sample &#60;b&#62;Member&#60;/b&#62;');
+    expect(email.html).toContain('src="https://example.test/assets/email-logo.png"');
+  });
+
+  it('says when the registration was changed', () => {
+    expect(registrationEmail({ ...base, updated: true }).subject).toBe('Mess & Menu: registration updated');
+  });
+
+  it('tells a member who registered them, without the edit link', () => {
+    const email = memberNoticeEmail({ name: 'Sample Member', team: 'Mess & Menu', leader: 'Sample Leader', leaderEmail: 'leader@iiitm.ac.in', page: 'https://example.test/hackathon', closesAt: '22 Dec, 11:59 pm' });
+    expect(email.subject).toBe('You are on Mess & Menu for the TES Hackathon');
+    expect(email.text).toContain('Sample Leader has registered you');
+    expect(email.text).toContain('leader@iiitm.ac.in');
+    expect(email.text).not.toContain('/hackathon/team/');
   });
 });

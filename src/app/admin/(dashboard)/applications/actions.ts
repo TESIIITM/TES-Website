@@ -7,6 +7,7 @@ import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-st
 import { requireAdmin, requireStaff } from '@/lib/auth';
 import type { Json } from '@/lib/supabase/database.types';
 import { loadCriteria, processApplication } from '@/lib/recruitment/server';
+import { siteOrigin } from '@/lib/site-origin';
 import { applicationReviewSchema, recruitmentSettingsSchema } from '@/lib/validation';
 
 const LIST = '/admin/applications';
@@ -53,7 +54,8 @@ export async function rerunEvaluation(id: string) {
 export async function resendConfirmation(id: string) {
   const { supabase } = await requireAdmin();
   await supabase.from('applications').update({ email_status: 'pending', email_error: null }).eq('id', id);
-  after(() => processApplication(id, { email: true }));
+  const origin = await siteOrigin();
+  after(() => processApplication(id, { email: true, origin }));
   revalidatePath(`${LIST}/${id}`);
 }
 
