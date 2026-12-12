@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
-import { HOME, staffRoleOf } from '@/lib/auth';
+import { HOME, getSession, staffRoleOf } from '@/lib/auth';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { createSessionClient } from '@/lib/supabase/server';
 import { newPasswordSchema, signInSchema } from '@/lib/validation';
@@ -65,4 +65,17 @@ export async function signOut() {
     await supabase.auth.signOut();
   }
   redirect('/admin/login');
+}
+
+/** Counts beside dashboard nav items, for the signed-in person: applications they have not opened yet, and hackathon queries waiting for a reply. */
+export async function navCounts(): Promise<{ applications: number; hackathon: number }> {
+  const session = await getSession();
+  if (!session?.role) return { applications: 0, hackathon: 0 };
+  const [unopened, waiting] = await Promise.all([
+    session.supabase.rpc('unopened_application_count'),
+    // Hackathon queries waiting for a reply; admins and reviewers answer them.
+    session.supabase.from('hackathon_questions').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
+  ]);
+  if (unopened.error) console.error('Unopened application count failed:', unopened.error.code, unopened.error.message);
+  return { applications: unopened.data ?? 0, hackathon: waiting.count ?? 0 };
 }

@@ -66,4 +66,6 @@ export const fallbackContent: SiteContent = {
     },
   ],
   contributors: null,
+  hackathonButton: null,
+  popup: null,
 };

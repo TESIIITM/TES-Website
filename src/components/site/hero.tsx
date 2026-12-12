@@ -3,12 +3,13 @@
 import { useRef, type PointerEvent } from 'react';
 import Image from 'next/image';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Trophy } from 'lucide-react';
+import type { HackathonButton } from '@/lib/content/types';
 import { Eyebrow } from './eyebrow';
 import type { Navigate } from './navigation';
 import { NeedleIcon } from './needle-icon';
 
-type Props = { navigate: Navigate };
+type Props = { navigate: Navigate; hackathon: HackathonButton | null };
 
 /** The three points, evenly spaced around the compass, as bearings from north. */
 const points = [
@@ -32,7 +33,7 @@ const stars = [
   [120, 400, 1], [440, 520, 1.2], [250, 500, 1], [636, 560, 1.2], [12, 430, 1], [330, 634, 1.4],
 ];
 
-export function Hero({ navigate }: Props) {
+export function Hero({ navigate, hackathon }: Props) {
   const reduceMotion = useReducedMotion();
   const enter = (y: number) => (reduceMotion ? false : { opacity: 0, y });
   const compassRef = useRef<HTMLDivElement>(null);
@@ -94,6 +95,13 @@ export function Hero({ navigate }: Props) {
               <span className="hero-cta-disc" aria-hidden="true"><NeedleIcon size={22} /></span>
               <span>Start contributing<small>Pick a project, open your first PR</small></span>
             </a>
+            {hackathon && (
+              <a className="hero-cta hero-cta-hack" href={hackathon.href}>
+                <span className="hero-cta-fill" aria-hidden="true" />
+                <span className="hero-cta-disc" aria-hidden="true"><Trophy size={20} strokeWidth={1.8} /></span>
+                <span>{hackathon.label}<small>{hackathon.detail}</small></span>
+              </a>
+            )}
           </motion.div>
         </motion.div>
         <motion.div ref={compassRef} className="compass" role="group" aria-label="Contribution compass" style={{ y: compassY }} onPointerMove={steer} onPointerDown={steer} onPointerLeave={rest}>

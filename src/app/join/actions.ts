@@ -5,6 +5,7 @@ import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-st
 import { extractLinks } from '@/lib/recruitment/evidence';
 import { RESUME_MAX_BYTES } from '@/lib/recruitment/options';
 import { loadRecruitmentConfig, processApplication } from '@/lib/recruitment/server';
+import { siteOrigin } from '@/lib/site-origin';
 import { createServiceClient } from '@/lib/supabase/server';
 import { applicationSchema } from '@/lib/validation';
 
@@ -100,6 +101,8 @@ export async function submitApplication(_previous: FormState, formData: FormData
   }
 
   // The applicant does not wait for the email, GitHub checks, or the AI.
-  after(() => processApplication(id));
+  // Read now: the request is over by the time the email goes out.
+  const origin = await siteOrigin();
+  after(() => processApplication(id, { checks: true, email: true, ai: true, origin }));
   return { status: 'saved', message: data.name };
 }

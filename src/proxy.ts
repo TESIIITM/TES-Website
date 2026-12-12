@@ -6,6 +6,17 @@ const isDev = process.env.NODE_ENV === 'development';
 // Reachable without a session: sign-in, and the route that turns an emailed link into one.
 const PUBLIC_ADMIN_PATHS = new Set(['/admin/login', '/admin/auth/confirm']);
 
+/** Only the signed-upload path of the project's storage, not the rest of its API. */
+const uploadSource = (() => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) return null;
+  try {
+    return `${new URL(url).origin}/storage/v1/object/upload/sign/`;
+  } catch {
+    return null;
+  }
+})();
+
 function contentSecurityPolicy(nonce: string) {
   return [
     "default-src 'self'",
@@ -15,7 +26,8 @@ function contentSecurityPolicy(nonce: string) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    // Hackathon slides upload from the browser straight to storage, through one-time signed links.
+    `connect-src 'self'${uploadSource ? ` ${uploadSource}` : ''}`,
     // Video players under Learn, loaded only when a visitor presses play.
     "frame-src https://www.youtube-nocookie.com",
     "object-src 'none'",

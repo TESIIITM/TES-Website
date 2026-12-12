@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NewMark } from '@/components/admin/opened-marks';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { ShareLink } from '@/components/share-link';
 import { requireStaff } from '@/lib/auth';
@@ -25,13 +26,16 @@ export default async function ApplicationsPage({ searchParams }: PageProps<'/adm
   const sort: Sort = typeof params.sort === 'string' && params.sort in SORTS ? (params.sort as Sort) : 'newest';
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : '';
 
-  const { supabase, role, reviewer } = await requireStaff();
+  const { supabase, role, reviewer, user } = await requireStaff();
   const isAdmin = role === 'admin';
-  const [criteria, applications, settings] = await Promise.all([
+  const [criteria, applications, settings, views] = await Promise.all([
     loadCriteria(supabase),
     supabase.from('applications').select('id, name, roll_number, year_of_study, roles, domains, department, role, weekly_hours, commitment, status, auto_scores, admin_scores, ai_evaluation, ai_status, email_status, created_at').order('created_at', { ascending: sort === 'oldest' }),
     isAdmin ? supabase.from('recruitment_settings').select('is_open').maybeSingle() : Promise.resolve({ data: null }),
+    // What this person has opened; the rest show as new.
+    supabase.from('application_views').select('application_id').eq('user_id', user.id),
   ]);
+  const opened = new Set((views.data ?? []).map((view) => view.application_id));
   if (applications.error) throw applications.error;
 
   const counts = Object.fromEntries(STATUSES.map((entry) => [entry.value, 0])) as Record<ApplicationStatus, number>;
@@ -117,7 +121,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<'/adm
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td><Link href={`/admin/applications/${row.id}`}>{row.name}</Link><small className="admin-mono">{row.roll_number}</small></td>
+                <td><Link href={`/admin/applications/${row.id}`}>{row.name}</Link>{!opened.has(row.id) && <NewMark id={row.id} />}<small className="admin-mono">{row.roll_number}</small></td>
                 <td className="admin-nowrap">{yearLabel(row.year_of_study)}</td>
                 <td>{row.choices.roles}<small>{row.choices.domains}</small></td>
                 <td className="admin-nowrap">{row.weekly_hours} h / week<small>{commitmentLabel(row.commitment)}</small></td>
