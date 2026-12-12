@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
 /** Where a pointer sits inside an SVG, in its viewBox units. */
 function svgPoint(event: PointerEvent<SVGSVGElement>, width: number, height: number) {
@@ -8,19 +8,26 @@ function svgPoint(event: PointerEvent<SVGSVGElement>, width: number, height: num
   return { x: ((event.clientX - bounds.left) / bounds.width) * width, y: ((event.clientY - bounds.top) / bounds.height) * height };
 }
 
-/* Web & app development: drag the window's edge and the layout reflows. */
+/* Web & app development: a small web page that reflows as the window's edge is dragged. */
+const WEB_MIN = 196;
+const WEB_RANGE = 344;
 function WebArt() {
   const [width, setWidth] = useState(1);
   const dragging = useRef(false);
-  const frame = 170 + width * 370;
-  const columns = frame > 430 ? 3 : frame > 300 ? 2 : 1;
-  const inner = frame - 32;
+  const clip = `web-page${useId().replace(/[^\w-]/g, '')}`;
+  const frame = WEB_MIN + width * WEB_RANGE;
+  const pixels = Math.round((375 + width * 905) / 5) * 5;
+  const layout = frame > 430 ? 'Desktop' : frame > 300 ? 'Tablet' : 'Phone';
+  const columns = layout === 'Desktop' ? 3 : layout === 'Tablet' ? 2 : 1;
+  const left = 28;
+  const inner = frame - 36;
   const gap = 10;
   const cell = (inner - gap * (columns - 1)) / columns;
+  const phone = columns === 1;
   const move = (event: PointerEvent<SVGSVGElement>) => {
     if (!dragging.current) return;
     const { x } = svgPoint(event, 560, 280);
-    setWidth(Math.min(1, Math.max(0, (x - 10 - 170) / 370)));
+    setWidth(Math.min(1, Math.max(0, (x - 10 - WEB_MIN) / WEB_RANGE)));
   };
   const keys = (event: KeyboardEvent<SVGGElement>) => {
     const step = event.key === 'ArrowLeft' ? -0.1 : event.key === 'ArrowRight' ? 0.1 : 0;
@@ -30,20 +37,36 @@ function WebArt() {
   };
   return (
     <svg className="domain-art art-web" viewBox="0 0 560 280" onPointerMove={move} onPointerUp={() => { dragging.current = false; }} onPointerLeave={() => { dragging.current = false; }}>
-      <rect className="web-frame" x="10" y="10" width={frame} height="260" rx="14" />
+      <defs>
+        <clipPath id={clip}><rect className="web-clip" x="10" y="40" width={frame} height="196" /></clipPath>
+      </defs>
+      <rect className="web-frame" x="10" y="10" width={frame} height="226" rx="14" />
       <path className="web-bar" d={`M10 40H${10 + frame}`} />
       <circle className="web-dot" cx="28" cy="25" r="4" /><circle className="web-dot" cx="42" cy="25" r="4" /><circle className="web-dot" cx="56" cy="25" r="4" />
-      <rect className="web-block is-nav" x="26" y="54" width={inner} height="12" rx="6" />
-      <rect className="web-block is-hero" x="26" y="78" width={inner * (columns === 1 ? 1 : 0.62)} height="54" rx="8" />
-      {[0, 1, 2].map((i) => (
-        <rect key={i} className="web-block" x={26 + (i % columns) * (cell + gap)} y={146 + Math.floor(i / columns) * 42} width={cell} height="32" rx="7" />
-      ))}
-      <g className="web-handle" role="slider" tabIndex={0} aria-label="Window width" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(width * 100)} onKeyDown={keys} onPointerDown={(event) => { dragging.current = true; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }}>
-        <rect x={frame - 2} y="115" width="24" height="50" rx="12" />
-        <path d={`M${frame + 6} 130v20M${frame + 14} 130v20`} />
+      <rect className="web-url" x="72" y="17" width={frame - 76} height="16" rx="8" />
+      {/* The page itself; what falls below the fold is cut off, as in a real window. */}
+      <g clipPath={`url(#${clip})`}>
+        <circle className="web-logo" cx={left + 7} cy="60" r="7" />
+        {phone
+          ? <path className="web-menu" d={`M${left + inner - 14} 56h14M${left + inner - 14} 60h14M${left + inner - 14} 64h14`} />
+          : [0, 1, 2].map((i) => <rect key={i} className="web-text" x={left + inner - 116 + i * 40} y="57" width="30" height="6" rx="3" />)}
+        <rect className="web-heading" x={left} y="84" width={phone ? inner : Math.min(inner * 0.72, 300)} height="13" rx="6.5" />
+        <rect className="web-heading" x={left} y="103" width={phone ? inner * 0.62 : Math.min(inner * 0.46, 190)} height="13" rx="6.5" />
+        <rect className="web-button" x={left} y="128" width="62" height="18" rx="9" />
+        {[0, 1, 2].map((i) => (
+          <g key={i} className="web-card" style={{ transform: `translate(${left + (i % columns) * (cell + gap)}px, ${160 + Math.floor(i / columns) * 92}px)` }}>
+            <rect className="web-card-box" width={cell} height="82" rx="9" />
+            <rect className="web-thumb" x="6" y="6" width={cell - 12} height="40" rx="5" />
+            <rect className="web-text" x="8" y="56" width={(cell - 16) * 0.8} height="6" rx="3" />
+            <rect className="web-text" x="8" y="68" width={(cell - 16) * 0.5} height="6" rx="3" />
+          </g>
+        ))}
       </g>
-      {/* In the title bar, right-aligned, so it stays inside the window at any width. */}
-      <text className="art-readout" x={frame - 6} y="30" textAnchor="end">{columns} {columns === 1 ? 'column' : 'columns'}</text>
+      <g className="web-handle" role="slider" tabIndex={0} aria-label="Window width" aria-valuemin={375} aria-valuemax={1280} aria-valuenow={pixels} aria-valuetext={`${pixels} pixels, ${layout.toLowerCase()} layout`} onKeyDown={keys} onPointerDown={(event) => { dragging.current = true; event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId); }}>
+        <rect x={frame - 2} y="98" width="24" height="50" rx="12" />
+        <path d={`M${frame + 6} 113v20M${frame + 14} 113v20`} />
+      </g>
+      <text className="art-readout" x="12" y="268">{layout} layout, {pixels}px wide<tspan className="art-hint" dx="10">Drag the edge to resize</tspan></text>
     </svg>
   );
 }
