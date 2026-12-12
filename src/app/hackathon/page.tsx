@@ -1,22 +1,25 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ShareLink } from '@/components/share-link';
-import { hackathonTimeline, isRegistrationOpen, parseJudging, prizeLines, ruleLines, type HackathonSettings } from '@/lib/hackathon/options';
+import { HACKATHON_NAME, hackathonTimeline, isRegistrationOpen, opensLater, parseJudging, prizeLines, ruleLines, type HackathonSettings } from '@/lib/hackathon/options';
 import { loadHackathonSettings } from '@/lib/hackathon/server';
-import { ART, type ArtKey } from './art';
+import { ART, PrizeArt, type ArtKey } from './art';
 import { Countdown } from './countdown';
 import { registerTeam } from './actions';
 import { QuestionForm } from './question-form';
 import { RegistrationForm } from './registration-form';
 import { HackFrame } from './topbar';
 
-const description = 'A TES hackathon for IIITM students: find a real problem on our campus, build a solution with your team, and show what you made.';
+const OG_IMAGE = '/assets/hackathon/og.jpg';
+const description = 'campus/fix, a TES hackathon for IIITM students: find a real problem on our campus, build a solution with your team, and show what you made.';
 
 export async function generateMetadata(): Promise<Metadata> {
-  let name = 'TES Hackathon';
+  let name = HACKATHON_NAME;
   try {
     name = (await loadHackathonSettings())?.title ?? name;
   } catch {
@@ -27,12 +30,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: '/hackathon' },
-    openGraph: { title, description, type: 'website', siteName: 'The Enigma Society' },
-    twitter: { card: 'summary', title, description },
+    // The campus/fix banner, so shared links show it on WhatsApp, LinkedIn and X.
+    openGraph: { title, description, type: 'website', siteName: 'The Enigma Society', images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: 'campus/fix, a TES hackathon at ABV-IIITM Gwalior' }] },
+    twitter: { card: 'summary_large_image', title, description, images: [OG_IMAGE] },
   };
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const openingFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
 /** One shade of the contribution graph per criterion, strongest first. */
 const SHADES = ['var(--gh-heat-4)', 'var(--gh-heat-3)', 'var(--gh-heat-2)', 'var(--gh-blue-fg)', 'var(--gh-faint)', 'var(--gh-heat-1)'];
 
@@ -44,7 +49,7 @@ function requestTime() {
 function Actions() {
   return (
     <>
-      <ShareLink path="/hackathon" label="Share" title="TES Hackathon" />
+      <ShareLink path="/hackathon" label="Share" title={HACKATHON_NAME} />
       <Link className="join-back" href="/"><ArrowLeft size={16} /> Back to the site</Link>
     </>
   );
@@ -74,12 +79,14 @@ export default async function HackathonPage() {
     console.error('Hackathon page could not load its settings:', error);
   }
 
+  // Hidden from the site by an admin: as if the page did not exist.
+  if (settings && !settings.is_public) notFound();
   if (!settings) {
     return (
       <HackFrame actions={<Actions />}>
         <main className="join-main">
           <section className="join-closed">
-            <h1>TES Hackathon</h1>
+            <h1>{HACKATHON_NAME}</h1>
             <p>Details are on their way. Follow TES on Instagram to hear first.</p>
           </section>
         </main>
@@ -88,6 +95,9 @@ export default async function HackathonPage() {
   }
 
   const open = isRegistrationOpen(settings);
+  // Turned on, but waiting for its opening time: the page counts down to it.
+  const waiting = opensLater(settings) && settings.registration_opens_at ? settings.registration_opens_at : null;
+  const opensOn = waiting ? openingFormat.format(new Date(waiting)) : null;
   const timeline = hackathonTimeline(settings);
   const judging = parseJudging(settings.judging);
   const criteria = 'criteria' in judging ? judging.criteria : [];
@@ -116,12 +126,18 @@ export default async function HackathonPage() {
           </div>
           <div className="hk-hero-side">
             {open && settings.registration_closes_at && <Countdown until={settings.registration_closes_at} label="Registration closes in" serverNow={requestTime()} />}
-            {!open && <p className="hk-status">Registration opens soon</p>}
+            {waiting && <Countdown until={waiting} label="Registration opens in" serverNow={requestTime()} />}
+            {!open && !waiting && <p className="hk-status">Registration opens soon</p>}
             <dl className="hk-facts">
               {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
             </dl>
           </div>
         </section>
+
+        <figure className="hk-banner">
+          <Image src="/assets/hackathon/campus-map.webp" width={1800} height={661} sizes="(max-width: 1280px) 90vw, 1152px" priority
+            alt="A line drawing of a college campus, with a dotted path of stops running between its buildings" />
+        </figure>
 
         {timeline.length > 0 && (
           <section className="hk-journey" aria-label="Timeline">
@@ -141,8 +157,8 @@ export default async function HackathonPage() {
 
         <section className="hk-register" id="register" aria-labelledby="register-title">
           <header className="hk-register-head">
-            <h2 id="register-title">{open ? 'Register your team' : 'Registration opens soon'}</h2>
-            <p>{open ? 'Three short steps. The team leader registers everyone, and your team pass fills in as you go.' : 'We will open registration here once the dates are set. Start talking to your teammates and look for a problem on campus worth solving.'}</p>
+            <h2 id="register-title">{open ? 'Register your team' : opensOn ? `Registration opens ${opensOn}` : 'Registration opens soon'}</h2>
+            <p>{open ? 'Three short steps. The team leader registers everyone, and your team pass fills in as you go.' : opensOn ? 'The form appears here when registration opens. Until then, find your teammates and a problem on campus worth solving.' : 'We will open registration here once the dates are set. Start talking to your teammates and look for a problem on campus worth solving.'}</p>
           </header>
           {open && <RegistrationForm title={settings.title} minTeamSize={settings.min_team_size} maxTeamSize={settings.max_team_size} finale={finale} action={registerTeam} />}
         </section>
@@ -155,7 +171,10 @@ export default async function HackathonPage() {
             </div>
             <ul className="hk-prizes">
               {prizeLines(settings.prizes).map((prize, index) => (
-                <li key={prize}><span className="hk-prize-no" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{prize}</li>
+                <li key={prize}>
+                  <span className="hk-prize-top"><PrizeArt text={prize} /><span className="hk-prize-no" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></span>
+                  {prize}
+                </li>
               ))}
             </ul>
           </Chapter>

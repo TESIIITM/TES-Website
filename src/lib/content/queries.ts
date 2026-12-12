@@ -52,7 +52,7 @@ async function fetchSiteContent(): Promise<StoredContent> {
     // The featured repository first.
     supabase.from('github_repos').select('*').eq('is_published', true).order('is_featured', { ascending: false }).order('sort_order').order('full_name'),
     supabase.from('github_settings').select('*').maybeSingle(),
-    supabase.from('hackathon_settings').select('site_button_visible, site_button_label, site_button_detail, popup_visible, popup_title, popup_body, popup_button_label, popup_button_href, starts_on, ends_on, min_team_size, max_team_size, finale_on').maybeSingle(),
+    supabase.from('hackathon_settings').select('is_public, site_button_visible, site_button_label, site_button_detail, popup_visible, popup_title, popup_body, popup_button_label, popup_button_href, starts_on, ends_on, min_team_size, max_team_size, finale_on').maybeSingle(),
   ]);
 
   const failed = [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings, hackathon].find((result) => result.error);
@@ -69,16 +69,16 @@ async function fetchSiteContent(): Promise<StoredContent> {
     videos: (videos.data ?? []).map(toYouTubeVideo),
     repositories: (repositories.data ?? []).map(toRepository),
     contributors: githubSettings.data ? toContributorsSection(githubSettings.data) : null,
-    hackathonButton: hackathon.data?.site_button_visible
+    hackathonButton: hackathon.data?.is_public && hackathon.data.site_button_visible
       ? { label: hackathon.data.site_button_label, detail: hackathon.data.site_button_detail, href: '/hackathon' }
       : null,
-    popup: hackathon.data?.popup_visible ? toPopup(hackathon.data) : null,
+    popup: hackathon.data?.is_public && hackathon.data.popup_visible ? toPopup(hackathon.data) : null,
   };
   return { content, hiddenMediumPosts: settings.data?.hidden_medium_posts ?? [] };
 }
 
 // The key changed with the cached shape, so an entry written by an older deploy is never read.
-const getCachedSiteContent = unstable_cache(fetchSiteContent, ['site-content', 'with-popup-facts'], {
+const getCachedSiteContent = unstable_cache(fetchSiteContent, ['site-content', 'with-hackathon-switch'], {
   tags: [SITE_CONTENT_TAG],
   revalidate: 3600,
 });

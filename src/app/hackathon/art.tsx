@@ -40,3 +40,29 @@ export function PeopleGlyph({ count }: { count: number }) {
     </svg>
   );
 }
+
+const prizeDrawing = (children: ReactNode) => (
+  <svg className="hk-prize-art" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+const PRIZE_ART = {
+  // A cup on a stand.
+  trophy: prizeDrawing(<><path d="M20 10h24v14a12 12 0 0 1-24 0z" /><path d="M20 15h-7c0 7 3 11 8 12M44 15h7c0 7-3 11-8 12" /><path d="M32 36v9M24 54h16M27 45h10v9H27z" /><path d="M27 17l3 3 6-7" strokeDasharray="1.5 2.5" /></>),
+  // A certificate with a seal and ribbon.
+  certificate: prizeDrawing(<><rect x="8" y="12" width="48" height="34" rx="3" /><path d="M16 21h24M16 27h18M16 33h12" /><circle cx="45" cy="38" r="6" /><path d="M41.5 43l-2.5 10 6-3.5 6 3.5-2.5-10" /></>),
+  // A gift box: more to come.
+  more: prizeDrawing(<><rect x="10" y="26" width="44" height="28" rx="2" /><path d="M8 18h48v8H8zM32 18v36" /><path d="M32 18c-4-8-14-9-14-3s10 3 14 3zM32 18c4-8 14-9 14-3s-10 3-14 3z" /></>),
+  // A medal, for anything else.
+  medal: prizeDrawing(<><path d="M22 8l8 18M42 8l-8 18M26 8h12" /><circle cx="32" cy="40" r="14" /><circle cx="32" cy="40" r="9" strokeDasharray="1.5 2.5" /><path d="M32 35l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" /></>),
+};
+
+/** A drawing for a prize line, matched by its words, as the home page matches domain drawings; admins can write any prize. */
+export function PrizeArt({ text }: { text: string }) {
+  const words = text.toLowerCase();
+  if (/certificat/.test(words)) return PRIZE_ART.certificate;
+  if (/prize|top|winner|cash|first|1st/.test(words)) return PRIZE_ART.trophy;
+  if (/more|announce|surprise|goodies|swag/.test(words)) return PRIZE_ART.more;
+  return PRIZE_ART.medal;
+}

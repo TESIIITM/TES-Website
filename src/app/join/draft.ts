@@ -1,8 +1,8 @@
 /* Unsent answers, kept in sessionStorage so a refresh does not lose them. They go when the tab closes or the form is sent. */
 
 const KEY = 'tes-join-draft';
-/** The file cannot be refilled by the browser, the trap is for bots, and consent is given fresh. */
-const SKIP = new Set(['resume', 'website', 'consent']);
+/** The file cannot be refilled by the browser, the trap is for bots, and consent (and the hackathon's showcase agreement) is given fresh. */
+const SKIP = new Set(['resume', 'website', 'consent', 'showcase']);
 
 export type Draft = Record<string, string>;
 

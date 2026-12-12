@@ -1,18 +1,23 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AdminSidebar } from '@/components/admin/admin-nav';
+import { NavigationProgress } from '@/components/admin/navigation-progress';
 import { HOME, requireStaff } from '@/lib/auth';
 import { describeTeams } from '@/lib/reviewers';
 import { yearLabel } from '@/lib/recruitment/options';
-import { signOut } from '../actions';
+import { navCounts, signOut } from '../actions';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, role, reviewer } = await requireStaff();
+  const counts = await navCounts();
   return (
     <div className="admin-shell">
+      {/* useSearchParams needs a boundary; the line simply waits until the page is interactive. */}
+      <Suspense fallback={null}><NavigationProgress /></Suspense>
       <AdminSidebar
         role={role}
+        counts={counts}
         brand={(
           <Link className="admin-brand" href={HOME[role]} aria-label={role === 'admin' ? 'Dashboard overview' : 'Applications'}>
             <Image className="brand-compass" src="/assets/compass.svg" width={37} height={37} alt="" />

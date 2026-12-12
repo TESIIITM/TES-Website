@@ -4,25 +4,26 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
 import { publishChanges } from '@/lib/admin/publish';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireStaff } from '@/lib/auth';
 import { questionReplyEmail } from '@/lib/hackathon/email';
-import type { QuestionStatus } from '@/lib/hackathon/options';
+import { HACKATHON_NAME, type QuestionStatus } from '@/lib/hackathon/options';
 import { questionPath } from '@/lib/hackathon/questions';
 import { siteOrigin } from '@/lib/site-origin';
 import { hackathonReviewSchema, hackathonSettingsSchema, questionMessageSchema } from '@/lib/hackathon/validation';
 import { sendMail } from '@/lib/recruitment/email';
 
 const LIST = '/admin/hackathon';
-const SETTINGS_FIELDS = ['isOpen', 'title', 'tagline', 'about', 'schedule', 'startsOn', 'endsOn', 'registrationClosesAt', 'shortlistOn', 'submissionDueAt', 'finaleOn', 'finaleVenue', 'minTeamSize', 'maxTeamSize', 'prizes', 'rules', 'judging', 'siteButtonVisible', 'siteButtonLabel', 'siteButtonDetail', 'popupVisible', 'popupTitle', 'popupBody', 'popupButtonLabel', 'popupButtonHref'] as const;
+const SETTINGS_FIELDS = ['isPublic', 'isOpen', 'title', 'tagline', 'about', 'schedule', 'startsOn', 'endsOn', 'registrationOpensAt', 'registrationClosesAt', 'shortlistOn', 'submissionDueAt', 'finaleOn', 'finaleVenue', 'minTeamSize', 'maxTeamSize', 'prizes', 'rules', 'judging', 'siteButtonVisible', 'siteButtonLabel', 'siteButtonDetail', 'popupVisible', 'popupTitle', 'popupBody', 'popupButtonLabel', 'popupButtonHref'] as const;
 
 export async function saveHackathonSettings(_previous: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const values = readValues(formData, SETTINGS_FIELDS);
-  const parsed = hackathonSettingsSchema.safeParse({ ...values, isOpen: values.isOpen === 'on', siteButtonVisible: values.siteButtonVisible === 'on', popupVisible: values.popupVisible === 'on' });
+  const parsed = hackathonSettingsSchema.safeParse({ ...values, isPublic: values.isPublic === 'on', isOpen: values.isOpen === 'on', siteButtonVisible: values.siteButtonVisible === 'on', popupVisible: values.popupVisible === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
 
   const data = parsed.data;
   const { data: updated, error } = await supabase.from('hackathon_settings').update({
+    is_public: data.isPublic,
     is_open: data.isOpen,
     title: data.title,
     tagline: data.tagline,
@@ -30,6 +31,7 @@ export async function saveHackathonSettings(_previous: FormState, formData: Form
     schedule: data.schedule,
     starts_on: data.startsOn,
     ends_on: data.endsOn,
+    registration_opens_at: data.registrationOpensAt,
     registration_closes_at: data.registrationClosesAt,
     shortlist_on: data.shortlistOn,
     submission_due_at: data.submissionDueAt,
@@ -57,7 +59,7 @@ export async function saveHackathonSettings(_previous: FormState, formData: Form
   // The home page button and popup live in the cached site content.
   publishChanges(LIST);
   revalidatePath('/hackathon');
-  return { status: 'saved', message: data.isOpen ? 'Saved. The page at /hackathon shows the new details.' : 'Saved. Registration stays closed until you turn it on.', values };
+  return { status: 'saved', message: !data.isPublic ? 'Saved. The hackathon is hidden from the site.' : data.isOpen ? 'Saved. The page at /hackathon shows the new details.' : 'Saved. Registration stays closed until you turn it on.', values };
 }
 
 export async function saveTeamReview(id: string, _previous: FormState, formData: FormData): Promise<FormState> {
@@ -92,12 +94,18 @@ export async function deleteTeam(id: string) {
 
 const QUESTIONS = '/admin/hackathon/questions';
 
+/** The name staff see on a reply: a reviewer's name, or an admin's account name or email. */
+function replierName(user: { email?: string; user_metadata?: Record<string, unknown> }, reviewer: { name: string } | null): string | null {
+  const metaName = typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : null;
+  return (reviewer?.name ?? metaName ?? user.email ?? '').slice(0, 120) || null;
+}
+
 /**
  * An admin's reply to a question. The asker gets it by email, with their
  * private link for answering back, and can read it on that page too.
  */
 export async function replyToQuestion(id: string, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase, user } = await requireAdmin();
+  const { supabase, user, reviewer } = await requireStaff();
   const values = readValues(formData, ['body', 'close']);
   const parsed = questionMessageSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
@@ -106,7 +114,8 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
   if (!question) return failed('This question no longer exists.', values);
 
   const { data: message, error } = await supabase.from('hackathon_question_messages')
-    .insert({ question_id: id, author: 'admin', body: parsed.data.body, admin_email: user.email ?? null })
+    // Staff see who replied; the student only ever sees Team TES.
+    .insert({ question_id: id, author: 'admin', body: parsed.data.body, admin_email: user.email ?? null, replier_name: replierName(user, reviewer) })
     .select('id').single();
   if (error) {
     console.error('Hackathon reply failed:', error.code, error.message);
@@ -118,7 +127,8 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
   if (statusError) console.error('Hackathon question status failed:', statusError.code, statusError.message);
 
   const link = `${await siteOrigin()}${questionPath(question.access_token)}`;
-  const email = await sendMail(question.email, questionReplyEmail({ name: question.name, subject: question.subject, reply: parsed.data.body, link }));
+  const { data: settings } = await supabase.from('hackathon_settings').select('title').maybeSingle();
+  const email = await sendMail(question.email, questionReplyEmail({ name: question.name, subject: question.subject, reply: parsed.data.body, link, event: settings?.title ?? HACKATHON_NAME }));
   const { error: emailError } = await supabase.from('hackathon_question_messages')
     .update({ email_status: email.status, email_error: email.status === 'failed' ? email.error : null })
     .eq('id', message.id);
@@ -133,7 +143,7 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
 
 /** Closes a question, or opens it again. */
 export async function setQuestionStatus(id: string, status: QuestionStatus) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireStaff();
   const { error } = await supabase.from('hackathon_questions').update({ status }).eq('id', id);
   if (error) console.error('Hackathon question status failed:', error.code, error.message);
   revalidatePath(QUESTIONS);

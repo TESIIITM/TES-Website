@@ -3,7 +3,7 @@
 
 alter table public.hackathon_settings
   add column site_button_visible boolean not null default false,
-  add column site_button_label text not null default 'TES Hackathon'
+  add column site_button_label text not null default 'campus/fix'
     check (char_length(site_button_label) between 1 and 40),
   add column site_button_detail text not null default 'Register your team'
     check (char_length(site_button_detail) between 1 and 60);

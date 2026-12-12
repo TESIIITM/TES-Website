@@ -34,11 +34,11 @@ export function Field({ name, id = name, label, state, hint, optional, wide, chi
 }
 
 /** A textarea with a running character count, like the /join form's answers. */
-export function CountedText({ max, defaultValue, ...props }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'defaultValue'> & { max: number; defaultValue: string }) {
+export function CountedText({ max, defaultValue, required = true, ...props }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'defaultValue'> & { max: number; defaultValue: string }) {
   const [length, setLength] = useState(defaultValue.length);
   return (
     <div className="join-answer">
-      <textarea {...props} defaultValue={defaultValue} maxLength={max} required onChange={(event) => setLength(event.target.value.length)} />
+      <textarea {...props} defaultValue={defaultValue} maxLength={max} required={required} onChange={(event) => setLength(event.target.value.length)} />
       <span className="join-count" aria-hidden="true">{length} / {max}</span>
     </div>
   );

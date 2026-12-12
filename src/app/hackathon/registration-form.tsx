@@ -4,12 +4,13 @@ import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent, t
 import { useFormStatus } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy } from 'lucide-react';
 import { initialFormState, type FieldErrors, type FormState } from '@/lib/admin/form-state';
-import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, memberField } from '@/lib/hackathon/options';
+import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, PROBLEM_TITLE_MAX, memberField } from '@/lib/hackathon/options';
 import { YEARS, yearLabel } from '@/lib/recruitment/options';
 import { clearDraft, readDraft, saveDraft, type Draft } from '../join/draft';
 import { Signature } from '../join/form-art';
 import { PeopleGlyph } from './art';
 import { CountedText, Field } from './field';
+import { SlidesUpload } from './slides-upload';
 import { TeamPass, type PassMember } from './team-pass';
 
 type Props = {
@@ -25,9 +26,9 @@ type Props = {
 
 const DRAFT_KEY = 'tes-hackathon-draft';
 const STEPS = ['Team', 'Members', 'Review'] as const;
-const TEAM_FIELDS = ['teamName', 'problem', 'idea'];
+const TEAM_FIELDS = ['teamName', 'problemTitle', 'problem', 'idea', 'ideaSlides', 'ideaSlidesPath', 'ideaSlidesName'];
 
-type Snapshot = { teamName: string; problem: string; idea: string; phone: string; members: (PassMember & { email: string })[] };
+type Snapshot = { teamName: string; problemTitle: string; problem: string; idea: string; slides: string; phone: string; members: (PassMember & { email: string; github: string })[] };
 
 /** What the form holds now, or what the server sent back before the form exists. */
 function read(form: HTMLFormElement | null, count: number, state: FormState): Snapshot {
@@ -35,26 +36,32 @@ function read(form: HTMLFormElement | null, count: number, state: FormState): Sn
   const get = (name: string) => String(data ? (data.get(name) ?? '') : (state.values?.[name] ?? '')).trim();
   return {
     teamName: get('teamName'),
+    problemTitle: get('problemTitle'),
     problem: get('problem'),
     idea: get('idea'),
+    slides: get('ideaSlidesName'),
     phone: get('leaderPhone'),
     members: Array.from({ length: count }, (_, index) => ({
       name: get(memberField(index, 'name')),
       year: get(memberField(index, 'yearOfStudy')),
       roll: get(memberField(index, 'rollNumber')),
       email: get(memberField(index, 'email')),
+      github: get(memberField(index, 'github')),
     })),
   };
 }
 
 /** Quick checks before moving on a step. The server checks everything again. */
-function stepErrors(step: number, snapshot: Snapshot, consent: boolean): FieldErrors {
+type Checks = { consent: boolean; showcase: boolean; savedSlides: boolean };
+
+function stepErrors(step: number, snapshot: Snapshot, checks: Checks): FieldErrors {
   const errors: FieldErrors = {};
   const add = (name: string, message: string) => { errors[name] = [message]; };
   if (step === 0) {
     if (snapshot.teamName.length < 2) add('teamName', 'Give your team a name of at least 2 characters.');
+    if (snapshot.problemTitle.length < 3) add('problemTitle', 'Give the problem a short title.');
     if (!snapshot.problem) add('problem', 'Describe the problem on campus.');
-    if (!snapshot.idea) add('idea', 'Say how you plan to solve it.');
+    if (!snapshot.slides && !checks.savedSlides) add('ideaSlides', 'Upload your slides as a PDF or PowerPoint file.');
   }
   if (step === 1) {
     snapshot.members.forEach((member, index) => {
@@ -62,10 +69,12 @@ function stepErrors(step: number, snapshot: Snapshot, consent: boolean): FieldEr
       if (!/^[A-Za-z0-9/_-]{3,30}$/.test(member.roll)) add(memberField(index, 'rollNumber'), 'Use the roll number on the ID card, e.g. 2024IMT-045.');
       if (!member.email.toLowerCase().endsWith(`@${IIITM_EMAIL_DOMAIN}`)) add(memberField(index, 'email'), `Use the @${IIITM_EMAIL_DOMAIN} address.`);
       if (!member.year) add(memberField(index, 'yearOfStudy'), 'Choose a year.');
+      if (!member.github.replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/^@/, '').replace(/\/+$/, '')) add(memberField(index, 'github'), 'Enter your GitHub username, e.g. octocat.');
     });
     if (snapshot.phone.replace(/\D/g, '').length < 10) add('leaderPhone', 'Enter a phone number with 10 digits.');
   }
-  if (step === 2 && !consent) add('consent', 'Please confirm to register.');
+  if (step === 2 && !checks.consent) add('consent', 'Please confirm to register.');
+  if (step === 2 && !checks.showcase) add('showcase', 'Please agree to register.');
   return errors;
 }
 
@@ -142,8 +151,8 @@ function MemberFields({ index, state }: { index: number; state: FormState }) {
             {(props) => <input {...props} type="tel" inputMode="tel" placeholder="98765 43210" autoComplete="tel" maxLength={20} required />}
           </Field>
         )}
-        <Field name={memberField(index, 'github')} label="GitHub username" state={state} optional>
-          {(props) => <input {...props} type="text" placeholder="octocat" autoCapitalize="off" spellCheck={false} maxLength={80} />}
+        <Field name={memberField(index, 'github')} label="GitHub username" state={state}>
+          {(props) => <input {...props} type="text" placeholder="octocat" autoCapitalize="off" spellCheck={false} maxLength={80} required />}
         </Field>
       </div>
     </fieldset>
@@ -185,8 +194,19 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
 
   const formRef = useRef<HTMLFormElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const savedSlides = edit?.values.savedSlides || null;
+  const ticked = (id: string) => Boolean(formRef.current?.querySelector<HTMLInputElement>(`#${id}`)?.checked);
+  const checks = (): Checks => ({ consent: ticked('consent'), showcase: ticked('showcase'), savedSlides: Boolean(savedSlides) });
   const refresh = () => {
-    setSnapshot(read(formRef.current, count, state));
+    const current = read(formRef.current, count, state);
+    setSnapshot(current);
+    // A message goes as soon as its problem is fixed; new ones wait for Next or Register.
+    setClientErrors((shownErrors) => {
+      if (Object.keys(shownErrors).length === 0) return shownErrors;
+      const still = stepErrors(step, current, checks());
+      const kept = Object.fromEntries(Object.entries(shownErrors).filter(([key]) => key in still));
+      return Object.keys(kept).length === Object.keys(shownErrors).length ? shownErrors : kept;
+    });
     if (!edit && draft !== undefined && formRef.current) saveDraft(formRef.current, DRAFT_KEY);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh reads the form itself; these are what change it.
@@ -196,8 +216,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
   const go = (next: number) => {
     if (next > step) {
       const current = read(formRef.current, count, state);
-      const consent = Boolean(formRef.current?.querySelector<HTMLInputElement>('#consent')?.checked);
-      const errors = stepErrors(step, current, consent);
+      const errors = stepErrors(step, current, checks());
       setClientErrors(errors);
       if (Object.keys(errors).length) {
         formRef.current?.querySelector<HTMLElement>(`[name="${Object.keys(errors)[0]}"]`)?.focus();
@@ -211,8 +230,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
   };
   // The last check happens here too, so a missing tick shows at once instead of after a round trip.
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const consent = Boolean(formRef.current?.querySelector<HTMLInputElement>('#consent')?.checked);
-    const errors = stepErrors(2, read(formRef.current, count, state), consent);
+    const errors = stepErrors(2, read(formRef.current, count, state), checks());
     if (Object.keys(errors).length) {
       event.preventDefault();
       setClientErrors(errors);
@@ -226,7 +244,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
     }
   };
 
-  const pass = <TeamPass title={title} teamName={snapshot.teamName} problem={snapshot.problem} members={snapshot.members} finale={finale} registered={state.status === 'saved' && !edit} />;
+  const pass = <TeamPass title={title} teamName={snapshot.teamName} problemTitle={snapshot.problemTitle} members={snapshot.members} finale={finale} registered={state.status === 'saved' && !edit} />;
 
   if (state.status === 'saved' && !edit) {
     return (
@@ -271,11 +289,17 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
             <Field name="teamName" label="Team name" state={shown} wide>
               {(props) => <input {...props} type="text" maxLength={60} required />}
             </Field>
+            <Field name="problemTitle" label="Problem statement title" state={shown} wide hint="A short name for the problem, shown on your team pass and to the organisers, e.g. Mess menu only on paper.">
+              {(props) => <input {...props} type="text" maxLength={PROBLEM_TITLE_MAX} required />}
+            </Field>
             <Field name="problem" label="The campus problem" state={shown} wide hint="What is not working on campus today, who it affects, and how often.">
               {(props) => <CountedText {...props} rows={4} max={PROBLEM_MAX} />}
             </Field>
-            <Field name="idea" label="Your idea" state={shown} wide hint="How you plan to solve it, and what you might build. It can change while you build.">
-              {(props) => <CountedText {...props} rows={4} max={IDEA_MAX} />}
+            <Field name="ideaSlides" label="Your idea, as slides" state={shown} wide hint="A short deck on how you plan to solve the problem and what you might build: PDF or PowerPoint, up to 10 MB. The organisers read it to shortlist teams.">
+              {(props) => <SlidesUpload defaultPath={state.values?.ideaSlidesPath ?? ''} defaultName={state.values?.ideaSlidesName ?? ''} saved={savedSlides} describedBy={props['aria-describedby']} onChange={refresh} />}
+            </Field>
+            <Field name="idea" label="Anything to add" state={shown} wide optional hint="A few lines about the idea, if the slides do not say it all. It can change while you build.">
+              {(props) => <CountedText {...props} rows={4} max={IDEA_MAX} required={false} />}
             </Field>
             <div className="hk-step-nav"><span /><button className="hk-button" type="button" onClick={() => go(1)}>Next: members <ArrowRight size={17} aria-hidden="true" /></button></div>
           </fieldset>
@@ -306,8 +330,9 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
             <legend className="hk-step-title">Check it, sign it, send it</legend>
             <dl className="hk-review">
               <div><dt>Team</dt><dd>{snapshot.teamName || '—'}</dd><button type="button" onClick={() => go(0)}>Edit</button></div>
-              <div><dt>Problem</dt><dd>{snapshot.problem || '—'}</dd></div>
-              <div><dt>Idea</dt><dd>{snapshot.idea || '—'}</dd></div>
+              <div><dt>Problem</dt><dd><b>{snapshot.problemTitle || '—'}</b>{snapshot.problem && <><br />{snapshot.problem}</>}</dd></div>
+              <div><dt>Slides</dt><dd>{snapshot.slides || savedSlides || '—'}</dd></div>
+              {snapshot.idea && <div><dt>Notes</dt><dd>{snapshot.idea}</dd></div>}
               <div>
                 <dt>Members</dt>
                 <dd>
@@ -326,6 +351,12 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
               <label htmlFor="consent">Everyone in this team has agreed to take part and to follow the rules.</label>
               <p className="join-hint" id="consent-hint">TES keeps these details only to run the hackathon. Only the organisers see them.</p>
               {shown.fieldErrors?.consent && <p className="join-error" id="consent-error">{shown.fieldErrors.consent[0]}</p>}
+            </div>
+            <div className="join-consent" data-invalid={shown.fieldErrors?.showcase ? '' : undefined}>
+              <input id="showcase" name="showcase" type="checkbox" defaultChecked={state.values?.showcase === 'on'} aria-describedby={shown.fieldErrors?.showcase ? 'showcase-error' : 'showcase-hint'} />
+              <label htmlFor="showcase">We agree that TES may showcase our project, including in the TES GitHub organisation, and that it may be used and built on further.</label>
+              <p className="join-hint" id="showcase-hint">This covers the code, slides and demo the team submits. Every team agrees to it to take part.</p>
+              {shown.fieldErrors?.showcase && <p className="join-error" id="showcase-error">{shown.fieldErrors.showcase[0]}</p>}
             </div>
             <div className="hk-step-nav hk-send">
               <button className="hk-button hk-button-quiet" type="button" onClick={() => go(1)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>

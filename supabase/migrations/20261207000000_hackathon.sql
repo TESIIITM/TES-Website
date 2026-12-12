@@ -11,7 +11,7 @@
 create table public.hackathon_settings (
   id boolean primary key default true check (id),
   is_open boolean not null default false,
-  title text not null default 'TES Hackathon' check (char_length(title) between 1 and 80),
+  title text not null default 'campus/fix' check (char_length(title) between 1 and 80),
   tagline text not null default 'Solve a real problem on our campus.' check (char_length(tagline) between 1 and 160),
   about text not null default 'The hackathon asks students to put their technical knowledge and problem-solving skills to work on real challenges, especially the ones we meet on our own college campus. Teams find a problem that exists today, build a solution, and show what they made.'
     check (char_length(about) between 1 and 2000),

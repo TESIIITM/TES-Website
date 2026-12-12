@@ -67,8 +67,10 @@ export function HomePopup({ popup }: { popup: SitePopup }) {
             </span>
             <Dialog.Close className="site-popup-close" aria-label="Close"><X size={18} /></Dialog.Close>
           </div>
-          <div className="site-popup-art" aria-hidden="true">{ART.about}</div>
-          <Dialog.Title>{popup.title}</Dialog.Title>
+          <div className="site-popup-head">
+            <Dialog.Title>{popup.title}</Dialog.Title>
+            <div className="site-popup-art" aria-hidden="true">{ART.about}</div>
+          </div>
           <Dialog.Description>{popup.body}</Dialog.Description>
           {popup.facts.length > 0 && (
             <ul className="site-popup-facts">

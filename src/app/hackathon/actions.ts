@@ -1,9 +1,10 @@
 'use server';
 
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
-import { QUESTIONS_PER_DAY, QUESTION_TOKEN, isRegistrationOpen, memberField } from '@/lib/hackathon/options';
+import { QUESTIONS_PER_DAY, QUESTION_TOKEN, SLIDES_BUCKET, SLIDES_MAX_BYTES, SLIDES_TYPES, isRegistrationOpen, memberField } from '@/lib/hackathon/options';
 import { newQuestionToken, questionPath } from '@/lib/hackathon/questions';
 import { loadHackathonSettings } from '@/lib/hackathon/server';
 import { TEAM_TOKEN, sendTeamEmails, teamEditPath } from '@/lib/hackathon/teams';
@@ -71,6 +72,35 @@ async function openRegistration(): Promise<{ settings: NonNullable<Awaited<Retur
   return { settings, client };
 }
 
+/** Whether an upload really reached storage, so a team never points at a missing file. */
+async function slidesUploaded(client: Client, path: string): Promise<boolean> {
+  const [folder, name] = [path.slice(0, path.lastIndexOf('/')), path.slice(path.lastIndexOf('/') + 1)];
+  const { data, error } = await client.storage.from(SLIDES_BUCKET).list(folder, { search: name, limit: 1 });
+  return !error && Boolean(data?.some((file) => file.name === name));
+}
+
+/**
+ * Hands the browser a one-time link to upload the idea's slides straight to
+ * private storage, so a large file never passes through the form. Checked here
+ * and again by the bucket: PDF or PowerPoint, up to 10 MB, while registration is open.
+ */
+export async function startSlidesUpload(file: { name: string; size: number }): Promise<{ path: string; token: string; contentType: string } | { error: string }> {
+  const ready = await openRegistration();
+  if ('status' in ready) return { error: 'Registration is not open right now.' };
+  const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const contentType = SLIDES_TYPES[extension];
+  if (!contentType) return { error: 'Upload a PDF or PowerPoint file (.pdf, .ppt or .pptx).' };
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > SLIDES_MAX_BYTES) return { error: 'Keep the slides under 10 MB. Exporting them as a PDF usually makes them smaller.' };
+  const base = file.name.slice(0, -(extension.length + 1)).normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100) || 'slides';
+  const path = `pending/${randomUUID()}/${base}.${extension}`;
+  const { data, error } = await ready.client.storage.from(SLIDES_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error('Hackathon slides upload link failed:', error?.message);
+    return { error: 'The upload could not start. Try again in a few minutes.' };
+  }
+  return { path: data.path, token: data.token, contentType };
+}
+
 export async function registerTeam(_previous: FormState, formData: FormData): Promise<FormState> {
   // A field people never see. Bots that fill it get a normal-looking answer and nothing is saved.
   if (formData.get('website')) return { status: 'saved' };
@@ -87,9 +117,11 @@ export async function registerTeam(_previous: FormState, formData: FormData): Pr
   if (taken === 'failed') return failed('Your registration could not be saved. Try again in a few minutes.', values);
   if (Object.keys(taken).length > 0) return { status: 'error', message: 'Some of these details are already registered.', fieldErrors: taken, values };
 
+  if (data.ideaSlidesPath && !(await slidesUploaded(client, data.ideaSlidesPath))) return failed('The slides did not finish uploading. Choose the file again.', values, 'ideaSlides');
+
   const token = newQuestionToken();
   const { data: teamId, error } = await client.rpc('register_hackathon_team', {
-    team: { name: data.teamName, problem: data.problem, idea: data.idea, edit_token: token },
+    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, edit_token: token },
     members: memberRows(data),
   });
   if (error || !teamId) {
@@ -114,12 +146,13 @@ export async function updateTeam(token: string, _previous: FormState, formData: 
   const { settings, client } = ready;
 
   const values = readValues(formData, registrationFields(settings.max_team_size));
-  const parsed = parseRegistration(values, { minTeamSize: settings.min_team_size, maxTeamSize: settings.max_team_size });
+  const { data: team, error: loadError } = await client.from('hackathon_teams').select('id, idea_slides_path, hackathon_members(email)').eq('edit_token', token).maybeSingle();
+  if (loadError || !team) return failed('This link does not match a registered team.', values);
+
+  const parsed = parseRegistration(values, { minTeamSize: settings.min_team_size, maxTeamSize: settings.max_team_size, savedSlides: Boolean(team.idea_slides_path) });
   if ('fieldErrors' in parsed) return { status: 'error', message: 'Check the highlighted fields.', fieldErrors: parsed.fieldErrors, values };
   const { data } = parsed;
-
-  const { data: team, error: loadError } = await client.from('hackathon_teams').select('id, hackathon_members(email)').eq('edit_token', token).maybeSingle();
-  if (loadError || !team) return failed('This link does not match a registered team.', values);
+  if (data.ideaSlidesPath && !(await slidesUploaded(client, data.ideaSlidesPath))) return failed('The slides did not finish uploading. Choose the file again.', values, 'ideaSlides');
 
   const taken = await takenErrors(client, data, team.id);
   if (taken === 'failed') return failed('Your changes could not be saved. Try again in a few minutes.', values);
@@ -127,7 +160,7 @@ export async function updateTeam(token: string, _previous: FormState, formData: 
 
   const { error } = await client.rpc('update_hackathon_team', {
     token,
-    team: { name: data.teamName, problem: data.problem, idea: data.idea },
+    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName },
     members: memberRows(data),
   });
   if (error) {
@@ -147,6 +180,15 @@ export async function updateTeam(token: string, _previous: FormState, formData: 
 
 const QUESTION_FIELDS = ['name', 'email', 'subject', 'body'] as const;
 
+/** Whether an admin has the hackathon showing on the site. Unknown counts as showing, as before the switch existed. */
+async function hackathonPublic(): Promise<boolean> {
+  try {
+    return (await loadHackathonSettings())?.is_public !== false;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * A question to the organisers. The asker gets a private link to the
  * conversation; nobody else can open it, and admins answer from the dashboard.
@@ -154,6 +196,7 @@ const QUESTION_FIELDS = ['name', 'email', 'subject', 'body'] as const;
 export async function askQuestion(_previous: FormState, formData: FormData): Promise<FormState> {
   if (formData.get('website')) return { status: 'saved' };
   const values = readValues(formData, QUESTION_FIELDS);
+  if (!(await hackathonPublic())) return failed('Questions cannot be sent right now.', values);
   const parsed = questionSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
   const client = createServiceClient();
@@ -189,6 +232,7 @@ export async function askQuestion(_previous: FormState, formData: FormData): Pro
 export async function followUpQuestion(token: string, _previous: FormState, formData: FormData): Promise<FormState> {
   if (!QUESTION_TOKEN.test(token)) return failed('This link is not valid.');
   const values = readValues(formData, ['body']);
+  if (!(await hackathonPublic())) return failed('Messages cannot be sent right now.', values);
   const parsed = questionMessageSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
   const client = createServiceClient();

@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { ArrowLeft, Lock } from 'lucide-react';
-import { hackathonStatusLabel, isRegistrationOpen } from '@/lib/hackathon/options';
+import { hackathonStatusLabel, isRegistrationOpen, problemHeadline } from '@/lib/hackathon/options';
 import { loadHackathonSettings } from '@/lib/hackathon/server';
-import { loadTeamByToken, teamFormValues } from '@/lib/hackathon/teams';
+import { TEAM_TOKEN, loadTeamByToken, teamFormValues } from '@/lib/hackathon/teams';
 import { yearLabel } from '@/lib/recruitment/options';
 import { updateTeam } from '../../actions';
 import { RegistrationForm } from '../../registration-form';
@@ -14,7 +14,7 @@ import { HackFrame } from '../../topbar';
 
 // A private page: kept out of search engines, and its address is not passed on to other sites.
 export const metadata: Metadata = {
-  title: 'Your team — TES Hackathon',
+  title: 'Your team — campus/fix',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };
@@ -23,10 +23,12 @@ const closingFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default async function TeamPage({ params }: PageProps<'/hackathon/team/[token]'>) {
-  await connection();
   const { token } = await params;
+  // A link that cannot be one of ours is turned away before anything else runs.
+  if (!TEAM_TOKEN.test(token)) notFound();
+  await connection();
   const [team, settings] = await Promise.all([loadTeamByToken(token), loadHackathonSettings()]);
-  if (!team || !settings) notFound();
+  if (!team || !settings || !settings.is_public) notFound();
 
   const open = isRegistrationOpen(settings);
   const closesAt = settings.registration_closes_at ? closingFormat.format(new Date(settings.registration_closes_at)) : null;
@@ -58,7 +60,7 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
           ) : (
             <div className="hk-register-grid">
               <dl className="hk-review hk-card">
-                <div><dt>Problem</dt><dd>{team.problem}</dd></div>
+                <div><dt>Problem</dt><dd>{team.problem_title && <><b>{team.problem_title}</b><br /></>}{team.problem}</dd></div>
                 <div><dt>Idea</dt><dd>{team.idea}</dd></div>
                 <div>
                   <dt>Members</dt>
@@ -71,7 +73,7 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
                   </dd>
                 </div>
               </dl>
-              <div className="hk-pass-wrap"><TeamPass title={settings.title} teamName={team.name} problem={team.problem} members={members} finale={finale} registered /></div>
+              <div className="hk-pass-wrap"><TeamPass title={settings.title} teamName={team.name} problemTitle={problemHeadline(team)} members={members} finale={finale} registered /></div>
             </div>
           )}
         </section>

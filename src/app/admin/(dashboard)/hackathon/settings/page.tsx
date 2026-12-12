@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { HackathonTabs } from '@/components/admin/hackathon-tabs';
 import { PageHeader } from '@/components/admin/page-header';
 import { requireAdmin } from '@/lib/auth';
 import { HackathonSettingsForm } from './settings-form';
@@ -16,9 +17,8 @@ export default async function HackathonSettingsPage() {
     <>
       <PageHeader
         title="Hackathon settings"
-        description="What /hackathon says, when registration is open, and how big teams can be."
-        back={{ href: '/admin/hackathon', label: 'Hackathon' }}
       />
+      <HackathonTabs current="settings" />
       <HackathonSettingsForm settings={settings} />
     </>
   );

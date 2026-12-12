@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DeleteButton } from '@/components/admin/delete-button';
+import { RememberOpened } from '@/components/admin/opened-marks';
 import { PageHeader } from '@/components/admin/page-header';
 import { SubmitButton } from '@/components/admin/submit-button';
 import { requireStaff } from '@/lib/auth';
@@ -31,13 +32,16 @@ function Answer({ number, question, children }: { number: number; question: stri
 
 export default async function ApplicationPage({ params }: PageProps<'/admin/applications/[id]'>) {
   const { id } = await params;
-  const { supabase, role } = await requireStaff();
+  const { supabase, role, user } = await requireStaff();
   const isAdmin = role === 'admin';
   const [{ data: application }, criteria] = await Promise.all([
     supabase.from('applications').select('*').eq('id', id).maybeSingle(),
     loadCriteria(supabase),
   ]);
   if (!application) notFound();
+  // This person has now opened it, so it leaves their count of new applications.
+  const { error: viewError } = await supabase.from('application_views').upsert({ application_id: application.id, user_id: user.id }, { onConflict: 'application_id,user_id', ignoreDuplicates: true });
+  if (viewError) console.error('Could not record the application view:', viewError.code, viewError.message);
 
   const choices = describeChoices(application);
   // Every question in the order the form asks it. The domain question is only asked next to a technical role.
@@ -81,6 +85,7 @@ export default async function ApplicationPage({ params }: PageProps<'/admin/appl
 
   return (
     <>
+      <RememberOpened id={application.id} />
       <PageHeader
         meta={`${application.roll_number} · ${yearLabel(application.year_of_study)}`}
         title={application.name}

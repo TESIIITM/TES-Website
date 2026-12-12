@@ -19,7 +19,8 @@ export function HackathonSettingsForm({ settings }: { settings: HackathonSetting
   return (
     <form className="admin-form" action={formAction} noValidate>
       <FormMessage state={state} />
-      <Checkbox name="isOpen" label="Accept registrations" hint="When off, /hackathon shows the details and says registration opens soon." state={state} defaultChecked={settings.is_open} />
+      <Checkbox name="isPublic" label="Show the hackathon on the site" hint="Turn off to hide /hackathon, the teams' and students' private pages, and the home page button and popup. Nothing is deleted, and the dashboard keeps working." state={state} defaultChecked={settings.is_public} />
+      <Checkbox name="isOpen" label="Accept registrations" hint="When off, /hackathon shows the details and says registration opens soon. When on, the form is open between the opening and closing times below." state={state} defaultChecked={settings.is_open} />
 
       <fieldset className="admin-fieldset">
         <legend>Home page button</legend>
@@ -55,6 +56,7 @@ export function HackathonSettingsForm({ settings }: { settings: HackathonSetting
       <fieldset className="admin-fieldset">
         <legend>Timeline</legend>
         <p className="admin-muted admin-field-wide">Each date shows on /hackathon once it is set. Times are India time.</p>
+        <TextField name="registrationOpensAt" label="Registration opens" type="datetime-local" hint="With registration turned on, the form opens by itself at this time. Until then the page counts down to it." state={state} defaultValue={indiaLocal(settings.registration_opens_at)} />
         <TextField name="registrationClosesAt" label="Registration closes" type="datetime-local" hint="The form closes by itself after this." state={state} defaultValue={indiaLocal(settings.registration_closes_at)} />
         <TextField name="shortlistOn" label="Shortlist announced" type="date" state={state} defaultValue={settings.shortlist_on} />
         <TextField name="startsOn" label="Build starts" type="date" state={state} defaultValue={settings.starts_on} />

@@ -131,8 +131,8 @@
 .hk-chapters { margin-top: clamp(80px, 10vw, 140px); }
 .hk-chapter { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.6fr); gap: clamp(28px, 5vw, 80px); padding: clamp(40px, 5vw, 64px) 0; border-top: 1px solid var(--gh-border); scroll-margin-top: 72px; }
 .hk-chapter-head { align-self: start; }
-.hk-chapter-art { display: block; width: 56px; height: 56px; margin-bottom: 18px; color: var(--gh-faint); }
-.hk-chapter-art svg { width: 100%; height: 100%; }
+.hk-chapter-art { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 20px; border: 1px solid var(--gh-border); border-radius: 50%; background: var(--gh-subtle); color: var(--gh-fg); }
+.hk-chapter-art .join-section-art { display: block; grid-column: auto; width: 46px; height: 46px; color: inherit; stroke-width: 1.4; opacity: .92; }
 .hk-chapter-head p { margin: 14px 0 0; color: var(--gh-muted); font-size: 15px; line-height: 1.6; }
 .hk-chapter-body { display: grid; gap: 28px; min-width: 0; }
 .hk-prose p { max-width: 68ch; margin: 0 0 14px; font-size: 16.5px; line-height: 1.72; }
@@ -199,7 +199,9 @@
   .hk-journey .hk-journey-title, .hk-journey .hk-journey-detail { grid-column: 2; max-width: none; }
 }
 @media (max-width: 720px) {
-  .hk-steps li + li::before { width: 12px; }
+  .hk-steps { gap: 4px; }
+  .hk-steps li + li::before { width: 8px; }
+  .hk-steps button { gap: 8px; padding-right: 6px; }
   .hk-member { padding: 16px 14px 20px; }
   .hk-review > div { grid-template-columns: minmax(0, 1fr) auto; }
   .hk-review dt { grid-column: 1; }
@@ -216,3 +218,36 @@
 .hk-done .hack-link-box { margin-top: 14px; }
 .hk-edit-note { margin: 0; color: var(--gh-muted); font-size: 14px; line-height: 1.6; }
 .hk-card.hk-review { padding: 0; }
+
+/* The idea's slides: a file picker like the /join resume, then the uploaded file */
+.hk-slides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.hk-slides-pick[data-busy] { border-style: solid; color: var(--gh-fg); cursor: progress; }
+.hk-slides-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-height: 56px; padding: 10px 12px 10px 16px; border: 1px solid var(--gh-green-border); border-radius: 6px; background: var(--gh-green-soft); }
+.hk-slides-file > svg { flex: none; color: var(--gh-green-fg); }
+.hk-slides-file > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.hk-slides-file small { color: var(--gh-muted); font-size: 13px; }
+.hk-slides-file button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--gh-border); border-radius: 6px; background: var(--gh-doc); color: var(--gh-fg); font: 600 13px var(--sans); cursor: pointer; }
+.hk-slides-file button:hover { border-color: var(--gh-faint); }
+.hk-pass-body .hk-pass-label-gap { margin-top: 16px; }
+.hk-pass-body .hk-pass-problem { margin-top: 2px; color: var(--gh-fg); font-size: 15px; font-weight: 600; }
+@media (max-width: 430px) {
+  .hk-steps li + li::before { display: none; }
+  .hk-steps button { font-size: 13px; }
+}
+/* Prize cards: a line drawing matched to each prize, the number beside it */
+.hk-prize-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hk-prize-art { width: 52px; height: 52px; color: var(--gh-fg); opacity: .85; }
+.hk-prizes li:first-child .hk-prize-art { color: var(--gh-green-fg); opacity: 1; }
+.hk-prizes .hk-prize-no { font-size: 18px; line-height: 1; }
+/* Each reading section's title stays in view beside its content, like the team pass beside the steps. */
+@media (min-width: 901px) {
+  .hk-chapter-head { position: sticky; top: 104px; }
+}
+
+/* The campus/fix banner between the hero and the timeline */
+.hk-banner { margin: clamp(40px, 5vw, 64px) 0 0; overflow: hidden; border: 1px solid var(--gh-border); border-radius: 12px; background: #0b1019; }
+.hk-banner img { display: block; width: 100%; height: auto; }
+@media (max-width: 620px) {
+  /* The drawing sits on the right; on phones show that part, not the empty left. */
+  .hk-banner img { width: 160%; max-width: none; margin-left: -60%; }
+}

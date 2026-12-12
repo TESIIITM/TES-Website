@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HackathonTabs } from '@/components/admin/hackathon-tabs';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireStaff } from '@/lib/auth';
 import { QUESTION_STATUSES, questionStatusLabel, type QuestionStatus } from '@/lib/hackathon/options';
 
-export const metadata: Metadata = { title: 'Hackathon questions' };
+export const metadata: Metadata = { title: 'Hackathon queries' };
 
 const askedOn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
@@ -17,7 +18,7 @@ export default async function HackathonQuestionsPage({ searchParams }: PageProps
   const status = QUESTION_STATUSES.some((entry) => entry.value === params.status) ? (params.status as QuestionStatus) : null;
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : '';
 
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireStaff();
   const { data: questions, error } = await supabase
     .from('hackathon_questions')
     .select('id, name, email, subject, status, last_message_at, hackathon_question_messages(body, author, created_at)')
@@ -46,10 +47,9 @@ export default async function HackathonQuestionsPage({ searchParams }: PageProps
   return (
     <>
       <PageHeader
-        title="Hackathon questions"
-        description="Questions sent from /hackathon. Each asker sees only their own question, through a private link; any admin can reply here, and the reply is emailed to the asker."
-        back={{ href: '/admin/hackathon', label: 'Hackathon' }}
+        title="Hackathon queries"
       />
+      <HackathonTabs current="queries" />
 
       <nav className="admin-filters" aria-label="Filter by status">
         <Link href={href(null)} aria-current={!status ? 'page' : undefined}>All <span>{questions.length}</span></Link>
@@ -65,7 +65,7 @@ export default async function HackathonQuestionsPage({ searchParams }: PageProps
       </form>
 
       {rows.length === 0 ? (
-        <EmptyState>{questions.length === 0 ? 'No questions yet. They arrive from the form on /hackathon.' : 'No questions match these filters.'}</EmptyState>
+        <EmptyState>{questions.length === 0 ? 'No queries yet. They arrive from the Questions form on /hackathon.' : 'No queries match these filters.'}</EmptyState>
       ) : (
         <ul className="admin-hack-teams">
           {rows.map((question) => {

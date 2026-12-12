@@ -3,15 +3,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { ArrowLeft, Lock } from 'lucide-react';
-import { questionStatusLabel } from '@/lib/hackathon/options';
+import { QUESTION_TOKEN, questionStatusLabel } from '@/lib/hackathon/options';
 import { loadQuestionByToken } from '@/lib/hackathon/questions';
+import { loadHackathonSettings } from '@/lib/hackathon/server';
 import { followUpQuestion } from '../../actions';
 import { HackFrame } from '../../topbar';
 import { FollowUpForm } from './follow-up-form';
 
 // A private page: kept out of search engines, and its address is not passed on to other sites.
 export const metadata: Metadata = {
-  title: 'Your question — TES Hackathon',
+  title: 'Your question — campus/fix',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };
@@ -19,10 +20,12 @@ export const metadata: Metadata = {
 const sentAt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
 
 export default async function QuestionPage({ params }: PageProps<'/hackathon/questions/[token]'>) {
-  await connection();
   const { token } = await params;
-  const question = await loadQuestionByToken(token);
-  if (!question) notFound();
+  // A link that cannot be one of ours is turned away before anything else runs.
+  if (!QUESTION_TOKEN.test(token)) notFound();
+  await connection();
+  const [question, settings] = await Promise.all([loadQuestionByToken(token), loadHackathonSettings()]);
+  if (!question || settings?.is_public === false) notFound();
   const closed = question.status === 'closed';
   const messages = question.hackathon_question_messages;
 
@@ -42,9 +45,9 @@ export default async function QuestionPage({ params }: PageProps<'/hackathon/que
                     ? <svg viewBox="0 0 200 200" width="20" height="20"><circle cx="100" cy="100" r="77" fill="none" stroke="currentColor" strokeWidth="10" /><path d="M100 0 111 85 100 100 89 85ZM200 100 115 111 100 100 115 89ZM100 200 89 115 100 100 111 115ZM0 100 85 89 100 100 85 111Z" fill="currentColor" /></svg>
                     : question.name.trim().charAt(0).toUpperCase()}
                 </span>
-                <strong>{message.author === 'admin' ? 'TES organisers' : 'You'}</strong>
+                <strong>{message.author === 'admin' ? 'Team TES' : 'You'}</strong>
                 <span>wrote on <time dateTime={message.created_at}>{sentAt.format(new Date(message.created_at))}</time></span>
-                {message.author === 'admin' && <span className="hack-comment-role">Organiser</span>}
+                {message.author === 'admin' && <span className="hack-comment-role">Organisers</span>}
               </p>
               <p className="hack-comment-body">{message.body}</p>
             </li>

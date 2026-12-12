@@ -1,6 +1,9 @@
 import type { Tables } from '@/lib/supabase/database.types';
 
 export type HackathonSettings = Tables<'hackathon_settings'>;
+
+/** The hackathon's name when the settings cannot be read. Admins can rename it in the dashboard. */
+export const HACKATHON_NAME = 'campus/fix';
 export type HackathonStatus = 'registered' | 'shortlisted' | 'rejected';
 
 export const HACKATHON_STATUSES: readonly { value: HackathonStatus; label: string }[] = [
@@ -17,6 +20,14 @@ export function hackathonStatusLabel(value: string): string {
 export const IIITM_EMAIL_DOMAIN = 'iiitm.ac.in';
 
 export const PROBLEM_MAX = 2000;
+/** The problem statement's title, shown on cards in place of the full description. */
+export const PROBLEM_TITLE_MAX = 80;
+
+/** A card's line for a team's problem: its title, or the start of the description for teams that registered before titles. */
+export function problemHeadline(team: { problem_title: string | null; problem: string }, max = 90): string {
+  if (team.problem_title) return team.problem_title;
+  return team.problem.length > max ? `${team.problem.slice(0, max - 1).trimEnd()}…` : team.problem;
+}
 export const IDEA_MAX = 2000;
 
 /** Form field names for member `index` (0 is the leader). */
@@ -25,12 +36,18 @@ export function memberField(index: number, field: 'name' | 'rollNumber' | 'email
 }
 
 /**
- * Whether teams can register right now: the admin has opened registration and
- * its closing time, if any, has not passed.
+ * Whether teams can register right now: the admin has turned registration on,
+ * its opening time, if any, has come, and its closing time, if any, has not passed.
  */
-export function isRegistrationOpen(settings: Pick<HackathonSettings, 'is_open' | 'registration_closes_at'> | null, now = new Date()): boolean {
-  if (!settings?.is_open) return false;
+export function isRegistrationOpen(settings: Pick<HackathonSettings, 'is_open' | 'registration_closes_at'> & { registration_opens_at?: string | null; is_public?: boolean } | null, now = new Date()): boolean {
+  if (!settings?.is_open || settings.is_public === false) return false;
+  if (settings.registration_opens_at && new Date(settings.registration_opens_at) > now) return false;
   return !settings.registration_closes_at || new Date(settings.registration_closes_at) > now;
+}
+
+/** Whether registration is turned on but waits for its opening time. */
+export function opensLater(settings: Pick<HackathonSettings, 'is_open' | 'registration_opens_at'> | null, now = new Date()): boolean {
+  return Boolean(settings?.is_open && settings.registration_opens_at && new Date(settings.registration_opens_at) > now);
 }
 
 /** The prizes field holds one prize or perk per line. */
@@ -63,7 +80,7 @@ export function parseJudging(text: string): { criteria: JudgingCriterion[] } | {
 }
 
 export type Milestone = {
-  key: 'registration' | 'shortlist' | 'build' | 'submission' | 'finale';
+  key: 'opens' | 'registration' | 'shortlist' | 'build' | 'submission' | 'finale';
   title: string;
   when: string;
   detail: string;
@@ -86,10 +103,13 @@ const startOfDay = (date: string) => new Date(`${date}T00:00:00+05:30`);
  * happening now, or still ahead.
  */
 export function hackathonTimeline(
-  settings: Pick<HackathonSettings, 'registration_closes_at' | 'shortlist_on' | 'starts_on' | 'ends_on' | 'submission_due_at' | 'finale_on' | 'finale_venue'>,
+  settings: Pick<HackathonSettings, 'registration_opens_at' | 'registration_closes_at' | 'shortlist_on' | 'starts_on' | 'ends_on' | 'submission_due_at' | 'finale_on' | 'finale_venue'>,
   now = new Date(),
 ): Milestone[] {
   const steps: (Omit<Milestone, 'state' | 'live'> & { from?: Date; until: Date })[] = [];
+  if (settings.registration_opens_at) {
+    steps.push({ key: 'opens', title: 'Registration opens', when: dayTimeFormat.format(new Date(settings.registration_opens_at)), detail: 'Register your team on this page.', until: new Date(settings.registration_opens_at) });
+  }
   if (settings.registration_closes_at) {
     steps.push({ key: 'registration', title: 'Registration closes', when: dayTimeFormat.format(new Date(settings.registration_closes_at)), detail: 'Team changes are allowed until then.', until: new Date(settings.registration_closes_at) });
   }
@@ -129,6 +149,17 @@ export function questionStatusLabel(value: string): string {
 }
 
 export const QUESTION_MAX = 4000;
+
+/** Slides for the idea: a PDF or PowerPoint file, uploaded straight to private storage. */
+export const SLIDES_BUCKET = 'hackathon-slides';
+export const SLIDES_MAX_BYTES = 10 * 1024 * 1024;
+export const SLIDES_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+/** Where an upload waits: pending/<uuid>/<safe file name>. */
+export const SLIDES_PATH = /^pending\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120}$/;
 /** How many questions one email address can ask in a day. */
 export const QUESTIONS_PER_DAY = 5;
 /** The secret in a question's private link: 32 random bytes, base64url. */

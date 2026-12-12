@@ -177,7 +177,8 @@ a.admin-stat:hover { border-color: color-mix(in oklch, var(--text), transparent 
 
 @media (max-width: 900px) {
   /* One column; the sidebar becomes a bar with a menu button, so nothing scrolls sideways. */
-  .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  /* The bar keeps its own height; a short page leaves the space below, not inside the bar. */
+  .admin-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .admin-sidebar { position: sticky; z-index: 30; gap: 0; height: auto; max-height: 100dvh; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg-raised), transparent 6%); backdrop-filter: blur(16px); }
   .admin-brand { padding: 0; }
   .admin-brand .brand-compass { width: 30px; height: 30px; }
@@ -352,3 +353,18 @@ a.admin-stat:hover { border-color: color-mix(in oklch, var(--text), transparent 
 .admin-thread-email[data-status="sent"] { border-color: color-mix(in srgb, var(--git-green), transparent 55%); color: var(--git-green); }
 .admin-thread-email[data-status="failed"] { border-color: color-mix(in srgb, var(--danger), transparent 55%); color: var(--danger); cursor: help; }
 .admin-thread-body { margin: 0; font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Unopened applications beside the nav item, as a GitHub counter */
+.admin-nav-count { min-width: 22px; margin-left: auto; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.admin-nav a[aria-current="page"] .admin-nav-count { background: color-mix(in oklch, var(--bg), transparent 82%); color: inherit; }
+
+/* Feedback the moment a dashboard link is clicked, until the next page is on screen */
+.admin-progress { position: fixed; z-index: 60; top: 0; left: 0; width: 100%; height: 2px; background: var(--text); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; }
+.admin-progress[data-active] { opacity: 1; animation: admin-progress 8s cubic-bezier(.1, .7, .3, 1) forwards; }
+@keyframes admin-progress { from { transform: scaleX(.08); } to { transform: scaleX(.92); } }
+.admin-nav a[data-pending], .admin-filters a[data-pending], .admin-main a[data-pending], .admin-main button[data-pending] { opacity: .6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .admin-progress[data-active] { animation: none; transform: scaleX(.6); } }
+/* An application this person has not opened yet */
+.admin-new { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px; }
+/* Section tabs under a page title, such as the hackathon's Teams, Queries and Settings */
+.admin-tabs { margin: 4px 0 22px; }

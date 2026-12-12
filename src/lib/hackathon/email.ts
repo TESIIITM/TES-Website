@@ -35,14 +35,14 @@ function layout(logoLink: string, name: string, body: string): string {
 
 const signOff = 'Regards,\nTeam TES\nThe Enigma Society';
 
-type ReplyEmail = { name: string; subject: string; reply: string; link: string };
+type ReplyEmail = { name: string; subject: string; reply: string; link: string; event: string };
 
 /**
  * The email an asker receives when an organiser replies: the reply in full,
  * and their private link for answering back on the site.
  */
-export function questionReplyEmail({ name, subject, reply, link }: ReplyEmail): Email {
-  const intro = `The TES Hackathon organisers have replied to your question, “${subject}”:`;
+export function questionReplyEmail({ name, subject, reply, link, event }: ReplyEmail): Email {
+  const intro = `Team TES has replied to your ${event} question, “${subject}”:`;
   const followUp = 'To answer back, use your private link. Replying to this email will not add to your question.';
   const keep = 'Only people with this link can see your question, so keep it to yourself.';
   return {
@@ -62,6 +62,8 @@ type RegistrationEmail = {
   leader: string;
   team: string;
   problem: string;
+  /** The name of the uploaded slides, if any. */
+  slides?: string | null;
   members: RegisteredMember[];
   /** The leader's private edit link. */
   link: string;
@@ -70,19 +72,22 @@ type RegistrationEmail = {
   /** "25 Dec", or null. */
   shortlistOn: string | null;
   updated?: boolean;
+  /** The hackathon's name, from its settings. */
+  event: string;
 };
 
 /**
  * The confirmation the team leader receives after registering, or after editing
  * the registration: the team as saved, what happens next, and the edit link.
  */
-export function registrationEmail({ leader, team, problem, members, link, closesAt, shortlistOn, updated }: RegistrationEmail): Email {
+export function registrationEmail({ leader, team, problem, slides, members, link, closesAt, shortlistOn, updated, event }: RegistrationEmail): Email {
   const intro = updated
-    ? `You changed your team's registration for the TES Hackathon. This is the team as it stands now.`
-    : `Your team is registered for the TES Hackathon. This is what we have.`;
+    ? `You changed your team's registration for ${event}. This is the team as it stands now.`
+    : `Your team is registered for ${event}, the TES hackathon. This is what we have.`;
   const details: [string, string][] = [
     ['Team', team],
     ['Problem', problem],
+    ...(slides ? [['Slides', slides] as [string, string]] : []),
     ...members.map((member, index): [string, string] => [index === 0 ? 'Leader' : `Member ${index + 1}`, `${member.name}\n${[member.year, member.roll, member.email].filter(Boolean).join(' · ')}`]),
   ];
   const editing = closesAt
@@ -94,7 +99,7 @@ export function registrationEmail({ leader, team, problem, members, link, closes
   const keep = `Anyone with this link can change your registration, so keep it to yourself. ${updated ? 'Anyone new to the team' : 'Each member'} has been told they are on the team.`;
   const detailText = details.map(([label, value]) => `${label}: ${value.replace(/\n/g, ' — ')}`).join('\n');
   return {
-    subject: updated ? `${team}: registration updated` : `${team} is registered for the TES Hackathon`,
+    subject: updated ? `${team}: registration updated` : `${team} is registered for ${event}`,
     text: [`Hi ${firstNameOf(leader)},`, intro, detailText, editing, link, next, keep, signOff].join('\n\n'),
     html: layout(link, leader, `${paragraph(intro)}
       ${rows(details)}
@@ -105,18 +110,18 @@ export function registrationEmail({ leader, team, problem, members, link, closes
   };
 }
 
-type MemberEmail = { name: string; team: string; leader: string; leaderEmail: string; page: string; closesAt: string | null };
+type MemberEmail = { name: string; team: string; leader: string; leaderEmail: string; page: string; closesAt: string | null; event: string };
 
 /**
  * The note every other member receives: they are on a team, who registered them,
  * and what to do if that is a mistake. It carries no edit link.
  */
-export function memberNoticeEmail({ name, team, leader, leaderEmail, page, closesAt }: MemberEmail): Email {
-  const intro = `${leader} has registered you as a member of ${team} for the TES Hackathon.`;
+export function memberNoticeEmail({ name, team, leader, leaderEmail, page, closesAt, event }: MemberEmail): Email {
+  const intro = `${leader} has registered you as a member of ${team} for ${event}, the TES hackathon.`;
   const changes = `Changes to the team go through your team leader${closesAt ? `, until registration closes on ${closesAt}` : ''}: ${leaderEmail}.`;
   const mistake = 'Not expecting this? Each student can be on one team only, so tell your team leader or ask the organisers from the hackathon page.';
   return {
-    subject: `You are on ${team} for the TES Hackathon`,
+    subject: `You are on ${team} for ${event}`,
     text: [`Hi ${firstNameOf(name)},`, intro, changes, page, mistake, signOff].join('\n\n'),
     html: layout(page, name, `${paragraph(intro)}
       ${paragraph(changes)}

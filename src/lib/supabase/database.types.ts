@@ -33,6 +33,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"application_views": {
+                  Row: {
+                    "application_id": string,"user_id": string,"viewed_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "application_id": string,"user_id": string,"viewed_at"?: string
+                  }
+                  Update: {
+                    "application_id"?: string,"user_id"?: string,"viewed_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "application_views_application_id_fkey"
+      columns: ["application_id"]
+isOneToOne: false
+      referencedRelation: "applications"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"applications": {
                   Row: {
                     "additional_info": string | null,"admin_notes": string | null,"admin_scores": NonNullable<Json>,"ai_error": string | null,"ai_evaluated_at": string | null,"ai_evaluation": Json | null,"ai_model": string | null,"ai_status": string,"auto_evidence": NonNullable<Json>,"auto_scores": NonNullable<Json>,"commitment": Database["public"]['Enums']["commitment_preference"],"contributions": string,"created_at": string,"department": string | null,"domains": (string)[],"email": string,"email_error": string | null,"email_sent_at": string | null,"email_status": string,"id": string,"knowledge": string,"links": (string)[],"name": string,"other_clubs": boolean | null,"other_clubs_detail": string | null,"plan": string,"resume_path": string | null,"role": string | null,"roles": (string)[],"roll_number": string,"showcase": string,"status": Database["public"]['Enums']["application_status"],"updated_at": string,"weekly_hours": number,"year_of_study": string
@@ -111,14 +131,14 @@ isOneToOne: false
                   ]
                 },"hackathon_question_messages": {
                   Row: {
-                    "admin_email": string | null,"author": string,"body": string,"created_at": string,"email_error": string | null,"email_status": string | null,"id": string,"question_id": string
+                    "admin_email": string | null,"author": string,"body": string,"created_at": string,"email_error": string | null,"email_status": string | null,"id": string,"question_id": string,"replier_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_email"?: string | null,"author": string,"body": string,"created_at"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"question_id": string
+                    "admin_email"?: string | null,"author": string,"body": string,"created_at"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"question_id": string,"replier_name"?: string | null
                   }
                   Update: {
-                    "admin_email"?: string | null,"author"?: string,"body"?: string,"created_at"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"question_id"?: string
+                    "admin_email"?: string | null,"author"?: string,"body"?: string,"created_at"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"question_id"?: string,"replier_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -145,28 +165,28 @@ isOneToOne: false
                   ]
                 },"hackathon_settings": {
                   Row: {
-                    "about": string,"ends_on": string | null,"finale_on": string | null,"finale_venue": string,"id": boolean,"is_open": boolean,"judging": string,"max_team_size": number,"min_team_size": number,"popup_body": string,"popup_button_href": string,"popup_button_label": string,"popup_title": string,"popup_visible": boolean,"prizes": string,"registration_closes_at": string | null,"rules": string,"schedule": string,"shortlist_on": string | null,"site_button_detail": string,"site_button_label": string,"site_button_visible": boolean,"starts_on": string | null,"submission_due_at": string | null,"tagline": string,"title": string,"updated_at": string
+                    "about": string,"ends_on": string | null,"finale_on": string | null,"finale_venue": string,"id": boolean,"is_open": boolean,"is_public": boolean,"judging": string,"max_team_size": number,"min_team_size": number,"popup_body": string,"popup_button_href": string,"popup_button_label": string,"popup_title": string,"popup_visible": boolean,"prizes": string,"registration_closes_at": string | null,"registration_opens_at": string | null,"rules": string,"schedule": string,"shortlist_on": string | null,"site_button_detail": string,"site_button_label": string,"site_button_visible": boolean,"starts_on": string | null,"submission_due_at": string | null,"tagline": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string,"ends_on"?: string | null,"finale_on"?: string | null,"finale_venue"?: string,"id"?: boolean,"is_open"?: boolean,"judging"?: string,"max_team_size"?: number,"min_team_size"?: number,"popup_body"?: string,"popup_button_href"?: string,"popup_button_label"?: string,"popup_title"?: string,"popup_visible"?: boolean,"prizes"?: string,"registration_closes_at"?: string | null,"rules"?: string,"schedule"?: string,"shortlist_on"?: string | null,"site_button_detail"?: string,"site_button_label"?: string,"site_button_visible"?: boolean,"starts_on"?: string | null,"submission_due_at"?: string | null,"tagline"?: string,"title"?: string,"updated_at"?: string
+                    "about"?: string,"ends_on"?: string | null,"finale_on"?: string | null,"finale_venue"?: string,"id"?: boolean,"is_open"?: boolean,"is_public"?: boolean,"judging"?: string,"max_team_size"?: number,"min_team_size"?: number,"popup_body"?: string,"popup_button_href"?: string,"popup_button_label"?: string,"popup_title"?: string,"popup_visible"?: boolean,"prizes"?: string,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"rules"?: string,"schedule"?: string,"shortlist_on"?: string | null,"site_button_detail"?: string,"site_button_label"?: string,"site_button_visible"?: boolean,"starts_on"?: string | null,"submission_due_at"?: string | null,"tagline"?: string,"title"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "about"?: string,"ends_on"?: string | null,"finale_on"?: string | null,"finale_venue"?: string,"id"?: boolean,"is_open"?: boolean,"judging"?: string,"max_team_size"?: number,"min_team_size"?: number,"popup_body"?: string,"popup_button_href"?: string,"popup_button_label"?: string,"popup_title"?: string,"popup_visible"?: boolean,"prizes"?: string,"registration_closes_at"?: string | null,"rules"?: string,"schedule"?: string,"shortlist_on"?: string | null,"site_button_detail"?: string,"site_button_label"?: string,"site_button_visible"?: boolean,"starts_on"?: string | null,"submission_due_at"?: string | null,"tagline"?: string,"title"?: string,"updated_at"?: string
+                    "about"?: string,"ends_on"?: string | null,"finale_on"?: string | null,"finale_venue"?: string,"id"?: boolean,"is_open"?: boolean,"is_public"?: boolean,"judging"?: string,"max_team_size"?: number,"min_team_size"?: number,"popup_body"?: string,"popup_button_href"?: string,"popup_button_label"?: string,"popup_title"?: string,"popup_visible"?: boolean,"prizes"?: string,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"rules"?: string,"schedule"?: string,"shortlist_on"?: string | null,"site_button_detail"?: string,"site_button_label"?: string,"site_button_visible"?: boolean,"starts_on"?: string | null,"submission_due_at"?: string | null,"tagline"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"hackathon_teams": {
                   Row: {
-                    "admin_notes": string | null,"created_at": string,"edit_token": string,"email_error": string | null,"email_status": string | null,"id": string,"idea": string,"name": string,"problem": string,"status": string,"updated_at": string
+                    "admin_notes": string | null,"created_at": string,"edit_token": string,"email_error": string | null,"email_status": string | null,"id": string,"idea": string | null,"idea_slides_name": string | null,"idea_slides_path": string | null,"name": string,"problem": string,"problem_title": string | null,"showcase_agreed_at": string | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_notes"?: string | null,"created_at"?: string,"edit_token": string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea": string,"name": string,"problem": string,"status"?: string,"updated_at"?: string
+                    "admin_notes"?: string | null,"created_at"?: string,"edit_token": string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string | null,"idea_slides_name"?: string | null,"idea_slides_path"?: string | null,"name": string,"problem": string,"problem_title"?: string | null,"showcase_agreed_at"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "admin_notes"?: string | null,"created_at"?: string,"edit_token"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string,"name"?: string,"problem"?: string,"status"?: string,"updated_at"?: string
+                    "admin_notes"?: string | null,"created_at"?: string,"edit_token"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string | null,"idea_slides_name"?: string | null,"idea_slides_path"?: string | null,"name"?: string,"problem"?: string,"problem_title"?: string | null,"showcase_agreed_at"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -323,6 +343,9 @@ isOneToOne: false
                            },
 "register_hackathon_team":
 { Args: { "members": Json,"team": Json }; Returns: string
+                           },
+"unopened_application_count":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "update_hackathon_team":
 { Args: { "members": Json,"team": Json,"token": string }; Returns: string

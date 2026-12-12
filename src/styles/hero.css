@@ -154,9 +154,10 @@
 .site-popup-compass { filter: invert(1); }
 :root[data-theme="light"] .site-popup-compass { filter: none; }
 :root[data-theme="light"] .site-popup-wordmark { filter: invert(1); }
-.site-popup-art { position: absolute; top: 86px; right: 26px; width: 92px; height: 92px; color: var(--muted); opacity: .55; pointer-events: none; }
+.site-popup-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 14px; }
+.site-popup-art { flex: none; width: 76px; height: 76px; color: var(--text); opacity: .8; }
 .site-popup-art svg { width: 100%; height: 100%; }
-.site-popup h2 { position: relative; margin: 0 96px 14px 0; font: 600 clamp(30px, 6vw, 38px)/1.08 var(--serif); letter-spacing: -.035em; text-wrap: balance; }
+.site-popup h2 { margin: 0; font: 600 clamp(30px, 6vw, 38px)/1.08 var(--serif); letter-spacing: -.035em; text-wrap: balance; }
 .site-popup p { position: relative; margin: 0; color: color-mix(in oklch, var(--text) 86%, var(--bg)); font-size: 16px; line-height: 1.65; text-wrap: pretty; }
 .site-popup-facts { display: grid; gap: 8px; margin: 20px 0 0; padding: 16px 0 0; border-top: 1px dashed var(--border); list-style: none; }
 .site-popup-facts li { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 14.5px; }
@@ -168,6 +169,7 @@
 .site-popup-later { padding: 8px 2px; border: 0; background: transparent; color: var(--muted); font: 600 14px var(--sans); cursor: pointer; }
 .site-popup-later:hover { color: var(--text); }
 .site-popup-close:focus-visible, .site-popup-button:focus-visible, .site-popup-later:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--git-blue-soft); }
-@media (max-width: 520px) { .site-popup { padding: 18px 22px 24px; } .site-popup-art { display: none; } .site-popup h2 { margin-right: 0; } }
+@media (max-width: 520px) { .site-popup { padding: 18px 22px 24px; } .site-popup-art { width: 56px; height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .site-popup { animation: none; } }
 .site-popup:focus { outline: 0; }
+.site-popup-art .join-section-art { display: block; grid-column: auto; color: inherit; }

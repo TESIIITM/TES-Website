@@ -5,8 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BookOpen, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
 import type { StaffRole } from '@/lib/auth';
+import { navCounts } from '@/app/admin/actions';
 
-const items: { href: string; label: string; icon: LucideIcon; reviewers?: true }[] = [
+type Counts = Awaited<ReturnType<typeof navCounts>>;
+
+const items: { href: string; label: string; icon: LucideIcon; reviewers?: true; count?: keyof Counts }[] = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
@@ -17,12 +20,12 @@ const items: { href: string; label: string; icon: LucideIcon; reviewers?: true }
   { href: '/admin/domains', label: 'Domains', icon: Compass },
   { href: '/admin/github', label: 'GitHub', icon: FolderGit2 },
   { href: '/admin/settings', label: 'Links', icon: Link2 },
-  { href: '/admin/applications', label: 'Applications', icon: Inbox, reviewers: true },
-  { href: '/admin/hackathon', label: 'Hackathon', icon: Trophy },
+  { href: '/admin/applications', label: 'Applications', icon: Inbox, reviewers: true, count: 'applications' },
+  { href: '/admin/hackathon', label: 'Hackathon', icon: Trophy, reviewers: true, count: 'hackathon' },
   { href: '/admin/team', label: 'Team access', icon: KeyRound },
 ];
 
-type Props = { role: StaffRole; brand: ReactNode; account: ReactNode };
+type Props = { role: StaffRole; counts: Counts; brand: ReactNode; account: ReactNode };
 
 /**
  * The dashboard's sidebar. On wide screens it is a column of pills. On tablets
@@ -30,8 +33,15 @@ type Props = { role: StaffRole; brand: ReactNode; account: ReactNode };
  * every page as a grid, so nothing scrolls sideways. Reviewers only see the
  * pages they can use.
  */
-export function AdminSidebar({ role, brand, account }: Props) {
+export function AdminSidebar({ role, counts: firstCounts, brand, account }: Props) {
   const pathname = usePathname();
+  // The layout stays put between pages, so the counts refresh after each one; opening an application lowers it.
+  const [counts, setCounts] = useState(firstCounts);
+  useEffect(() => {
+    let current = true;
+    navCounts().then((next) => { if (current) setCounts(next); }).catch(() => {});
+    return () => { current = false; };
+  }, [pathname]);
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
   // Close the menu once a link has taken the reviewer somewhere else.
@@ -62,11 +72,15 @@ export function AdminSidebar({ role, brand, account }: Props) {
       </div>
       <div className="admin-menu" id="admin-menu">
         <nav className="admin-nav" aria-label="Admin">
-          {visible.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
-              <Icon size={17} aria-hidden="true" />{label}
-            </Link>
-          ))}
+          {visible.map(({ href, label, icon: Icon, count }) => {
+            const number = count ? counts[count] : 0;
+            return (
+              <Link key={href} href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
+                <Icon size={17} aria-hidden="true" />{label}
+                {number > 0 && <span className="admin-nav-count" title={count === 'hackathon' ? `${number} queries waiting for a reply` : `${number} not opened yet`}>{number}<span className="sr-only">{count === 'hackathon' ? ' queries waiting for a reply' : ' not opened yet'}</span></span>}
+              </Link>
+            );
+          })}
         </nav>
         {account}
       </div>

@@ -3,7 +3,7 @@
 
 alter table public.hackathon_settings
   add column popup_visible boolean not null default false,
-  add column popup_title text not null default 'The TES Hackathon is open'
+  add column popup_title text not null default 'campus/fix is open'
     check (char_length(popup_title) between 1 and 80),
   add column popup_body text not null default 'Find a real problem on our campus, build a fix with your team over the winter vacation, and show it to a panel of professors in January.'
     check (char_length(popup_body) between 1 and 400),

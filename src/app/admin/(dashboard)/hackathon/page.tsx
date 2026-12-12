@@ -1,32 +1,33 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HackathonTabs } from '@/components/admin/hackathon-tabs';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
 import { ShareLink } from '@/components/share-link';
-import { requireAdmin } from '@/lib/auth';
-import { HACKATHON_STATUSES, hackathonStatusLabel, isRegistrationOpen, type HackathonStatus } from '@/lib/hackathon/options';
+import { requireStaff } from '@/lib/auth';
+import { createServiceClient } from '@/lib/supabase/server';
+import { HACKATHON_NAME, HACKATHON_STATUSES, hackathonStatusLabel, isRegistrationOpen, problemHeadline, type HackathonStatus } from '@/lib/hackathon/options';
 import { yearLabel } from '@/lib/recruitment/options';
 
 export const metadata: Metadata = { title: 'Hackathon' };
 
 const registeredOn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
-function truncate(text: string, max: number) {
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-}
 
 export default async function HackathonPage({ searchParams }: PageProps<'/admin/hackathon'>) {
   const params = await searchParams;
   const status = HACKATHON_STATUSES.some((entry) => entry.value === params.status) ? (params.status as HackathonStatus) : null;
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : '';
 
-  const { supabase } = await requireAdmin();
-  const [settings, teams, waiting] = await Promise.all([
+  const { supabase, isAdmin } = await requireStaff();
+  // Reviewers read teams through the server, limited to these columns; the rows also hold each team's edit link and the admins' notes.
+  const reader = isAdmin ? supabase : createServiceClient();
+  if (!reader) throw new Error('The hackathon teams cannot be read: the server key is missing.');
+  const [settings, teams] = await Promise.all([
     supabase.from('hackathon_settings').select('is_open, registration_closes_at, min_team_size, max_team_size').maybeSingle(),
-    supabase.from('hackathon_teams')
-      .select('id, name, problem, status, created_at, hackathon_members(name, roll_number, email, year_of_study, position)')
+    reader.from('hackathon_teams')
+      .select('id, name, problem_title, problem, status, created_at, hackathon_members(name, roll_number, email, year_of_study, position)')
       .order('created_at', { ascending: false })
       .order('position', { referencedTable: 'hackathon_members' }),
-    supabase.from('hackathon_questions').select('id', { count: 'exact', head: true }).eq('status', 'waiting'),
   ]);
   if (teams.error) throw teams.error;
 
@@ -50,19 +51,15 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
 
   return (
     <>
-      <PageHeader
-        title="Hackathon"
-        description="Teams registered through /hackathon. Only admins see these details."
-        action={{ href: '/admin/hackathon/settings', label: 'Settings' }}
-      />
+      <PageHeader title="Hackathon" />
+      <HackathonTabs current="teams" />
 
       <div className="admin-recruit-bar">
         <span className="admin-status" data-published={open}>{open ? 'Registration open' : 'Registration closed'}</span>
         <span className="admin-muted">{teams.data.length} {teams.data.length === 1 ? 'team' : 'teams'} · {participants} {participants === 1 ? 'participant' : 'participants'}</span>
-        <Link className="admin-link" href="/admin/hackathon/questions">Questions{waiting.count ? ` · ${waiting.count} waiting` : ''}</Link>
         <Link className="admin-link" href="/hackathon" target="_blank">Open the page ↗</Link>
-        <ShareLink path="/hackathon" label="Copy page link" title="TES Hackathon" className="admin-link admin-share" />
-        {teams.data.length > 0 && <a className="admin-link" href="/admin/hackathon/export" download>Download CSV</a>}
+        <ShareLink path="/hackathon" label="Copy page link" title={HACKATHON_NAME} className="admin-link admin-share" />
+        {isAdmin && teams.data.length > 0 && <a className="admin-link" href="/admin/hackathon/export" download>Download CSV</a>}
       </div>
 
       <nav className="admin-filters" aria-label="Filter by status">
@@ -91,7 +88,7 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
                     <h2>{team.name}</h2>
                     <span className="admin-status admin-application-status" data-status={team.status === 'registered' ? 'pending' : team.status === 'rejected' ? 'rejected' : 'shortlisted'}>{hackathonStatusLabel(team.status)}</span>
                   </div>
-                  <p className="admin-hack-problem">{truncate(team.problem, 180)}</p>
+                  <p className="admin-hack-problem">{problemHeadline(team, 180)}</p>
                   <p className="admin-hack-meta">
                     {team.hackathon_members.length} members · led by {leader ? `${leader.name}, ${yearLabel(leader.year_of_study)}` : 'unknown'} · {registeredOn.format(new Date(team.created_at))}
                   </p>
