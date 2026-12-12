@@ -110,14 +110,30 @@
 .art-cluster:focus-visible { box-shadow: 0 0 0 3px var(--git-blue-soft), 0 0 0 1px var(--git-blue); }
 .art-readout { fill: var(--text); font-size: 15px; font-weight: 650; }
 /* Web */
-.web-frame { fill: color-mix(in oklch, var(--bg), transparent 20%); stroke: var(--border); stroke-width: 1.5; transition: width .45s var(--spring); }
+.art-web :is(rect, path, circle) { transition: x .45s var(--spring), width .45s var(--spring), cx .45s var(--spring), d .45s var(--spring); }
+.web-frame { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
 .web-bar { stroke: var(--border); }
-.web-dot { fill: var(--cg-0); }
-.web-block { fill: var(--git-blue-soft); stroke: color-mix(in srgb, var(--git-blue), transparent 60%); transition: x .45s var(--spring), y .45s var(--spring), width .45s var(--spring); }
-.web-block.is-nav { fill: var(--cg-0); stroke: none; }
-.web-block.is-hero { fill: var(--git-green-soft); stroke: color-mix(in srgb, var(--git-green), transparent 55%); }
+.web-dot, .web-url { fill: var(--cg-0); }
+.web-size { fill: var(--muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.art-web .web-brand { fill: var(--text); font: 700 15px var(--serif); letter-spacing: -.02em; }
+.web-link { fill: var(--muted); font-size: 11px; font-weight: 550; }
+.web-menu { stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+.art-web .web-heading { fill: var(--text); font: 600 22px var(--serif); letter-spacing: -.035em; }
+.web-button { transition: transform .45s var(--spring); }
+.web-button rect { fill: var(--text); }
+.web-button text { fill: var(--bg); font-size: 11px; font-weight: 650; }
+.web-card { transition: transform .45s var(--spring); }
+.web-card-box { fill: var(--bg-raised); stroke: var(--border); }
+.web-card-title { fill: var(--text); font-size: 11.5px; font-weight: 650; }
+.web-card-about { fill: var(--muted); font-size: 10px; }
+.web-card-meta { fill: var(--muted); font-size: 9.5px; opacity: .75; }
+.web-ruler { fill: none; stroke: var(--border); stroke-width: 2; stroke-linecap: round; }
+.web-ruler.is-on { stroke: var(--text); }
+.web-marker { fill: var(--text); stroke: var(--bg); stroke-width: 3; }
+.web-layout { fill: var(--muted); font-size: 13px; font-weight: 550; transition: fill .25s; }
+.web-layout.is-on { fill: var(--text); font-weight: 700; }
 .web-handle { cursor: ew-resize; }
-.web-handle rect { fill: var(--text); transition: x .45s var(--spring); }
+.web-handle rect { fill: var(--text); }
 .web-handle path { stroke: var(--bg); stroke-width: 2; stroke-linecap: round; }
 /* Tree */
 .art-tree line { stroke: var(--border); stroke-width: 2; transition: stroke .3s; }
