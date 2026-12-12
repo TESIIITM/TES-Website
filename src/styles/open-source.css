@@ -461,3 +461,20 @@
 /* Tech news images keep their own shape: the photo is contained, and a blurred copy fills the rest of the frame. */
 .news-image .news-image-photo { object-fit: contain; }
 .news-image .news-image-backdrop, .news-card:hover .news-image .news-image-backdrop { object-fit: cover; filter: blur(18px); opacity: .45; transform: scale(1.2); }
+
+.inline-link,
+.footer-bottom a {
+  position: relative;
+}
+
+.inline-link::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
+.footer-bottom a::after {
+  content: "";
+  position: absolute;
+  inset: -15px 0;
+}
