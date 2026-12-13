@@ -25,9 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
   } catch {
     // The page itself reports the problem.
   }
+  // The tab title gets the society's name from the root layout's template; link previews do not.
   const title = `${name} — The Enigma Society`;
   return {
-    title,
+    title: name,
     description,
     alternates: { canonical: '/hackathon' },
     // The campus/fix banner, so shared links show it on WhatsApp, LinkedIn and X.
