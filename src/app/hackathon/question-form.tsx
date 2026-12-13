@@ -7,6 +7,7 @@ import { initialFormState } from '@/lib/admin/form-state';
 import { IIITM_EMAIL_DOMAIN, QUESTION_MAX } from '@/lib/hackathon/options';
 import { askQuestion } from './actions';
 import { CountedText, Field } from './field';
+import { useFullLink } from './full-link';
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -19,8 +20,7 @@ function Submit() {
 
 /** The private link, shown once after a question is sent, with a copy button. */
 function PrivateLink({ path, email }: { path: string; email?: string }) {
-  // Only shown after the action has run, so this is always in the browser.
-  const url = new URL(path, window.location.href).toString();
+  const url = useFullLink(path);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
