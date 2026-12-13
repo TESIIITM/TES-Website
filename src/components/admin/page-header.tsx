@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { BackLink } from './back-link';
 
 type Props = {
   title: string;
@@ -15,7 +16,7 @@ export function PageHeader({ title, meta, description, action, back }: Props) {
   return (
     <header className="admin-page-header">
       <div>
-        {back && <Link className="admin-back" href={back.href}><ArrowLeft size={14} aria-hidden="true" /> {back.label}</Link>}
+        {back && <BackLink href={back.href} label={back.label} />}
         <h1>{title}</h1>
         {meta && <p className="admin-page-meta">{meta}</p>}
         {description && <p>{description}</p>}

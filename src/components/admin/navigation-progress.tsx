@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { rememberPage } from './back-link';
 
 /**
  * A thin line across the top of the dashboard from the moment a link inside it is
@@ -20,6 +21,11 @@ export function NavigationProgress() {
     setShown(`${pathname}?${search}`);
     setPending(false);
   }
+  // Lets the back pill step back in history when it points at the page just left.
+  useEffect(() => {
+    rememberPage(search ? `${pathname}?${search}` : pathname);
+  }, [pathname, search]);
+
   useEffect(() => {
     if (!pending) document.querySelectorAll('[data-pending]').forEach((element) => element.removeAttribute('data-pending'));
   }, [pending]);
