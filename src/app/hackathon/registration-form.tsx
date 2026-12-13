@@ -62,7 +62,7 @@ function stepErrors(step: number, snapshot: Snapshot, checks: Checks): FieldErro
     if (snapshot.teamName.length < 2) add('teamName', 'Give your team a name of at least 2 characters.');
     if (snapshot.problemTitle.length < 3) add('problemTitle', 'Give the problem a short title.');
     if (!snapshot.problem) add('problem', 'Describe the problem on campus.');
-    if (!snapshot.slides && !checks.savedSlides) add('ideaSlides', 'Upload your slides as a PDF or PowerPoint file.');
+    if (!snapshot.idea && !snapshot.slides && !checks.savedSlides) add('idea', 'Describe your idea in a few lines, or upload slides.');
   }
   if (step === 1) {
     snapshot.members.forEach((member, index) => {
@@ -295,11 +295,11 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
             <Field name="problem" label="The campus problem" state={shown} wide hint="What is not working on campus today, who it affects, and how often.">
               {(props) => <CountedText {...props} rows={4} max={PROBLEM_MAX} />}
             </Field>
-            <Field name="ideaSlides" label="Your idea, as slides" state={shown} wide hint="A short deck on how you plan to solve the problem and what you might build: PDF or PowerPoint, up to 10 MB. The organisers read it to shortlist teams.">
-              {(props) => <SlidesUpload defaultPath={state.values?.ideaSlidesPath ?? ''} defaultName={state.values?.ideaSlidesName ?? ''} saved={savedSlides} describedBy={props['aria-describedby']} onChange={refresh} />}
-            </Field>
-            <Field name="idea" label="Anything to add" state={shown} wide optional hint="A few lines about the idea, if the slides do not say it all. It can change while you build.">
+            <Field name="idea" label="Your idea" state={shown} wide hint="How you plan to solve the problem and what you might build. The organisers read it to shortlist teams, and it can change while you build. With slides below, a line or two is enough.">
               {(props) => <CountedText {...props} rows={4} max={IDEA_MAX} required={false} />}
+            </Field>
+            <Field name="ideaSlides" label="Slides" state={shown} wide optional hint="A short deck on the idea, if you have one: PDF or PowerPoint, up to 10 MB.">
+              {(props) => <SlidesUpload defaultPath={state.values?.ideaSlidesPath ?? ''} defaultName={state.values?.ideaSlidesName ?? ''} saved={savedSlides} describedBy={props['aria-describedby']} onChange={refresh} />}
             </Field>
             <div className="hk-step-nav"><span /><button className="hk-button" type="button" onClick={() => go(1)}>Next: members <ArrowRight size={17} aria-hidden="true" /></button></div>
           </fieldset>
