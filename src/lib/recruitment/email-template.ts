@@ -1,7 +1,7 @@
 /** The TES logo at the top of an email card, or nothing when the site's address is unknown. */
 export function emailLogo(url: string | null | undefined): string {
   if (!url) return '';
-  return `<img src="${escapeHtml(url)}" width="173" height="48" alt="The Enigma Society" style="display:block;width:173px;height:48px;margin:0 0 28px;border:0;">`;
+  return `<img src="${escapeHtml(url)}" width="199" height="67" alt="The Enigma Society" style="display:block;width:199px;height:67px;margin:0 0 24px;border:0;border-radius:12px;">`;
 }
 
 /** The confirmation an applicant receives, as plain text and HTML. */
