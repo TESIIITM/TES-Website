@@ -60,16 +60,17 @@ export default async function HackathonTeamPage({ params }: PageProps<'/admin/ha
             <h2 id="members-title">Members</h2>
             <table className="admin-table admin-hack-members">
               <thead>
-                <tr><th scope="col">Name</th><th scope="col">Roll number</th><th scope="col">Year</th><th scope="col">Email</th><th scope="col">GitHub</th></tr>
+                <tr><th scope="col">Name</th><th scope="col">Year</th><th scope="col">Contact</th></tr>
               </thead>
               <tbody>
                 {team.hackathon_members.map((member) => (
                   <tr key={member.id}>
-                    <td>{member.name}{member.position === 0 && <span className="admin-hack-leader">Leader</span>}</td>
-                    <td className="admin-nowrap">{member.roll_number}</td>
+                    <td>{member.name}{member.position === 0 && <span className="admin-hack-leader">Leader</span>}<small>{member.roll_number}</small></td>
                     <td className="admin-nowrap">{yearLabel(member.year_of_study)}</td>
-                    <td><a className="admin-link" href={`mailto:${member.email}`}>{member.email}</a></td>
-                    <td>{member.github ? <a className="admin-link" href={`https://github.com/${member.github}`} target="_blank" rel="noopener noreferrer">{member.github}</a> : <span className="admin-muted">—</span>}</td>
+                    <td>
+                      <a className="admin-link" href={`mailto:${member.email}`}>{member.email}</a>
+                      <small>{member.github ? <a className="admin-link" href={`https://github.com/${member.github}`} target="_blank" rel="noopener noreferrer">github.com/{member.github}</a> : 'No GitHub'}</small>
+                    </td>
                   </tr>
                 ))}
               </tbody>
