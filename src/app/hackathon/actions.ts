@@ -109,7 +109,7 @@ export async function registerTeam(_previous: FormState, formData: FormData): Pr
   const { settings, client } = ready;
 
   const values = readValues(formData, registrationFields(settings.max_team_size));
-  const parsed = parseRegistration(values, { minTeamSize: settings.min_team_size, maxTeamSize: settings.max_team_size });
+  const parsed = parseRegistration(values, { minTeamSize: settings.min_team_size, maxTeamSize: settings.max_team_size, communityRequired: Boolean(settings.community_url) });
   if ('fieldErrors' in parsed) return { status: 'error', message: 'Check the highlighted fields.', fieldErrors: parsed.fieldErrors, values };
   const { data } = parsed;
 
@@ -121,7 +121,7 @@ export async function registerTeam(_previous: FormState, formData: FormData): Pr
 
   const token = newQuestionToken();
   const { data: teamId, error } = await client.rpc('register_hackathon_team', {
-    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, edit_token: token },
+    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, community_joined: data.community, edit_token: token },
     members: memberRows(data),
   });
   if (error || !teamId) {
@@ -149,7 +149,7 @@ export async function updateTeam(token: string, _previous: FormState, formData: 
   const { data: team, error: loadError } = await client.from('hackathon_teams').select('id, idea_slides_path, hackathon_members(email)').eq('edit_token', token).maybeSingle();
   if (loadError || !team) return failed('This link does not match a registered team.', values);
 
-  const parsed = parseRegistration(values, { minTeamSize: settings.min_team_size, maxTeamSize: settings.max_team_size, savedSlides: Boolean(team.idea_slides_path) });
+  const parsed = parseRegistration(values, { minTeamSize: settings.min_team_size, maxTeamSize: settings.max_team_size, savedSlides: Boolean(team.idea_slides_path), communityRequired: Boolean(settings.community_url) });
   if ('fieldErrors' in parsed) return { status: 'error', message: 'Check the highlighted fields.', fieldErrors: parsed.fieldErrors, values };
   const { data } = parsed;
   if (data.ideaSlidesPath && !(await slidesUploaded(client, data.ideaSlidesPath))) return failed('The slides did not finish uploading. Choose the file again.', values, 'ideaSlides');
@@ -160,7 +160,7 @@ export async function updateTeam(token: string, _previous: FormState, formData: 
 
   const { error } = await client.rpc('update_hackathon_team', {
     token,
-    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName },
+    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, community_joined: data.community },
     members: memberRows(data),
   });
   if (error) {

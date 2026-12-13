@@ -161,7 +161,7 @@ export default async function HackathonPage() {
             <h2 id="register-title">{open ? 'Register your team' : opensOn ? `Registration opens ${opensOn}` : 'Registration opens soon'}</h2>
             <p>{open ? 'Three short steps. The team leader registers everyone, and your team pass fills in as you go.' : opensOn ? 'The form appears here when registration opens. Until then, find your teammates and a problem on campus worth solving.' : 'We will open registration here once the dates are set. Start talking to your teammates and look for a problem on campus worth solving.'}</p>
           </header>
-          {open && <RegistrationForm title={settings.title} minTeamSize={settings.min_team_size} maxTeamSize={settings.max_team_size} finale={finale} action={registerTeam} />}
+          {open && <RegistrationForm title={settings.title} minTeamSize={settings.min_team_size} maxTeamSize={settings.max_team_size} finale={finale} communityUrl={settings.community_url} action={registerTeam} />}
         </section>
 
         <div className="hk-chapters">

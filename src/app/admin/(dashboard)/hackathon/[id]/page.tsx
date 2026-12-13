@@ -34,7 +34,7 @@ export default async function HackathonTeamPage({ params }: PageProps<'/admin/ha
   if (!reader) notFound();
   const { data: found } = await reader
     .from('hackathon_teams')
-    .select(`id, name, problem_title, problem, idea, idea_slides_path, idea_slides_name, showcase_agreed_at, status, email_status, email_error, created_at${isAdmin ? ', admin_notes' : ''}, hackathon_members(id, name, roll_number, email, year_of_study, phone, github, position)`)
+    .select(`id, name, problem_title, problem, idea, idea_slides_path, idea_slides_name, showcase_agreed_at, community_joined_at, status, email_status, email_error, created_at${isAdmin ? ', admin_notes' : ''}, hackathon_members(id, name, roll_number, email, year_of_study, phone, github, position)`)
     .eq('id', id)
     .order('position', { referencedTable: 'hackathon_members' })
     .maybeSingle();
@@ -91,6 +91,10 @@ export default async function HackathonTeamPage({ params }: PageProps<'/admin/ha
             <div className="admin-answer">
               <h3><span>03</span>Showcase agreement</h3>
               <p>{team.showcase_agreed_at ? `Agreed ${dateTime.format(new Date(team.showcase_agreed_at))} that TES may showcase the project, including in the TES GitHub organisation, and use and build on it further.` : 'Registered before the agreement was asked for.'}</p>
+            </div>
+            <div className="admin-answer">
+              <h3><span>04</span>TES community</h3>
+              <p>{team.community_joined_at ? `Confirmed ${dateTime.format(new Date(team.community_joined_at))} that everyone in the team has joined the TES community.` : 'Not confirmed. The team registered before this was asked.'}</p>
             </div>
           </section>
         </div>

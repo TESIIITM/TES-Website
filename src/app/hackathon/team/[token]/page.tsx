@@ -54,6 +54,7 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
               minTeamSize={settings.min_team_size}
               maxTeamSize={settings.max_team_size}
               finale={finale}
+              communityUrl={settings.community_url}
               action={updateTeam.bind(null, token)}
               edit={{ values: teamFormValues(team), closesAt }}
             />

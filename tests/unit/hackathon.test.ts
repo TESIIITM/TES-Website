@@ -65,6 +65,14 @@ describe('parseRegistration', () => {
     expect('fieldErrors' in result && Object.keys(result.fieldErrors).sort()).toEqual(['consent', 'idea', 'leaderPhone', 'problem', 'problemTitle', 'showcase']);
   });
 
+  it('needs the community box only once a community link is set', () => {
+    expect('data' in parseRegistration(registration(2), sizes)).toBe(true);
+    const asked = parseRegistration(registration(2), { ...sizes, communityRequired: true });
+    expect('fieldErrors' in asked && Object.keys(asked.fieldErrors)).toEqual(['community']);
+    const ticked = parseRegistration(registration(2, { community: 'on' }), { ...sizes, communityRequired: true });
+    expect('data' in ticked && ticked.data.community).toBe(true);
+  });
+
   it('takes the idea in words, as slides (new or kept from an earlier save), or both', () => {
     const slidesOnly = parseRegistration(registration(2, { idea: '' }), sizes);
     expect('data' in slidesOnly && [slidesOnly.data.problemTitle, slidesOnly.data.idea, slidesOnly.data.ideaSlidesName]).toEqual(['Mess menu on paper', null, 'Pitch.pdf']);
@@ -134,6 +142,12 @@ describe('hackathon settings', () => {
     expect(result.success ? [] : result.error.issues.map((issue) => issue.path[0]).sort()).toEqual(['endsOn', 'maxTeamSize']);
     const late = hackathonSettingsSchema.safeParse({ ...settings, finaleOn: '2027-01-01' });
     expect(late.success ? [] : late.error.issues.map((issue) => issue.path[0])).toEqual(['finaleOn']);
+  });
+
+  it('takes an https community link, or none', () => {
+    expect(hackathonSettingsSchema.parse({ ...settings, communityUrl: '' }).communityUrl).toBeNull();
+    expect(hackathonSettingsSchema.parse({ ...settings, communityUrl: ' https://chat.example.test/invite ' }).communityUrl).toBe('https://chat.example.test/invite');
+    for (const link of ['http://chat.example.test', 'chat.example.test', 'javascript:alert(1)']) expect(hackathonSettingsSchema.safeParse({ ...settings, communityUrl: link }).success).toBe(false);
   });
 
   it('takes a site page or an https link for the popup button', () => {
@@ -229,6 +243,16 @@ describe('team emails', () => {
     expect(email.html).toContain('Mess &#38; Menu');
     expect(email.html).toContain('Sample &#60;b&#62;Member&#60;/b&#62;');
     expect(email.html).toContain('src="https://example.test/assets/email-logo.png"');
+  });
+
+  it('points to the community groups for further updates when a link is set', () => {
+    expect(registrationEmail(base).text).not.toContain('community');
+    const community = 'https://chat.example.test/invite?a=1&b=2';
+    const leader = registrationEmail({ ...base, community });
+    expect(leader.text).toContain(`shared in the TES community groups. If you have not joined yet, join here: ${community}`);
+    expect(leader.html).toContain('href="https://chat.example.test/invite?a=1&#38;b=2"');
+    const member = memberNoticeEmail({ name: 'Sample Member', team: 'Mess & Menu', leader: 'Sample Leader', leaderEmail: 'leader@iiitm.ac.in', page: 'https://example.test/hackathon', closesAt: null, event: 'campus/fix', community });
+    expect(member.text).toContain(community);
   });
 
   it('says when the registration was changed', () => {

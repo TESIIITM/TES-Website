@@ -13,7 +13,7 @@ import { hackathonReviewSchema, hackathonSettingsSchema, questionMessageSchema }
 import { sendMail } from '@/lib/recruitment/email';
 
 const LIST = '/admin/hackathon';
-const SETTINGS_FIELDS = ['isPublic', 'isOpen', 'title', 'tagline', 'about', 'schedule', 'startsOn', 'endsOn', 'registrationOpensAt', 'registrationClosesAt', 'shortlistOn', 'submissionDueAt', 'finaleOn', 'finaleVenue', 'minTeamSize', 'maxTeamSize', 'prizes', 'rules', 'judging', 'siteButtonVisible', 'siteButtonLabel', 'siteButtonDetail', 'popupVisible', 'popupTitle', 'popupBody', 'popupButtonLabel', 'popupButtonHref'] as const;
+const SETTINGS_FIELDS = ['isPublic', 'isOpen', 'title', 'tagline', 'about', 'schedule', 'startsOn', 'endsOn', 'registrationOpensAt', 'registrationClosesAt', 'shortlistOn', 'submissionDueAt', 'finaleOn', 'finaleVenue', 'minTeamSize', 'maxTeamSize', 'prizes', 'rules', 'judging', 'siteButtonVisible', 'siteButtonLabel', 'siteButtonDetail', 'popupVisible', 'popupTitle', 'popupBody', 'popupButtonLabel', 'popupButtonHref', 'communityUrl'] as const;
 
 export async function saveHackathonSettings(_previous: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
@@ -47,6 +47,7 @@ export async function saveHackathonSettings(_previous: FormState, formData: Form
     popup_body: data.popupBody,
     popup_button_label: data.popupButtonLabel,
     popup_button_href: data.popupButtonHref,
+    community_url: data.communityUrl,
     min_team_size: data.minTeamSize,
     max_team_size: data.maxTeamSize,
     prizes: data.prizes,

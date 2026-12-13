@@ -25,7 +25,7 @@ export async function loadTeamByToken(token: string) {
   if (!client) return null;
   const { data, error } = await client
     .from('hackathon_teams')
-    .select('id, name, problem_title, problem, idea, idea_slides_name, status, hackathon_members(name, roll_number, email, year_of_study, phone, github, position)')
+    .select('id, name, problem_title, problem, idea, idea_slides_name, status, community_joined_at, hackathon_members(name, roll_number, email, year_of_study, phone, github, position)')
     .eq('edit_token', token)
     .order('position', { referencedTable: 'hackathon_members' })
     .maybeSingle();
@@ -46,6 +46,8 @@ export function teamFormValues(team: LoadedTeam): Record<string, string> {
     // Not a form field: tells the form which slides are already saved, which stay unless replaced.
     savedSlides: team.idea_slides_name ?? '',
   };
+  // A team that has said it joined the community keeps the box ticked.
+  if (team.community_joined_at) values.community = 'on';
   team.hackathon_members.forEach((member, index) => {
     values[memberField(index, 'name')] = member.name;
     values[memberField(index, 'rollNumber')] = member.roll_number;
@@ -72,7 +74,7 @@ export async function sendTeamEmails(teamId: string, origin: string, options: { 
       .eq('id', teamId)
       .order('position', { referencedTable: 'hackathon_members' })
       .maybeSingle(),
-    client.from('hackathon_settings').select('title, registration_closes_at, shortlist_on').maybeSingle(),
+    client.from('hackathon_settings').select('title, registration_closes_at, shortlist_on, community_url').maybeSingle(),
   ]);
   if (team.error || !team.data) {
     console.error('Hackathon team emails: could not load the team', teamId, team.error?.message);
@@ -94,13 +96,14 @@ export async function sendTeamEmails(teamId: string, origin: string, options: { 
     shortlistOn,
     updated: options.updated,
     event: settings.data?.title ?? HACKATHON_NAME,
+    community: settings.data?.community_url,
   }));
   if (result.status === 'failed') console.error('Hackathon confirmation email failed for team', teamId, result.error);
   await client.from('hackathon_teams').update({ email_status: result.status, email_error: result.status === 'failed' ? result.error : null }).eq('id', teamId);
 
   const notify = new Set(options.notify ?? others.map((member) => member.email));
   for (const member of others.filter((entry) => notify.has(entry.email))) {
-    const notice = await sendMail(member.email, memberNoticeEmail({ name: member.name, team: team.data.name, leader: leader.name, leaderEmail: leader.email, page: `${origin}/hackathon`, closesAt, event: settings.data?.title ?? HACKATHON_NAME }));
+    const notice = await sendMail(member.email, memberNoticeEmail({ name: member.name, team: team.data.name, leader: leader.name, leaderEmail: leader.email, page: `${origin}/hackathon`, closesAt, event: settings.data?.title ?? HACKATHON_NAME, community: settings.data?.community_url }));
     if (notice.status === 'failed') console.error('Hackathon member notice failed for team', teamId, notice.error);
   }
 }
