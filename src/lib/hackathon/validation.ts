@@ -30,7 +30,7 @@ const team = z.object({
   teamName: z.string().trim().min(2, 'Use at least 2 characters.').max(60, 'Keep this under 60 characters.'),
   problemTitle: z.string().trim().min(3, 'Give the problem a short title of at least 3 characters.').max(PROBLEM_TITLE_MAX, `Keep the title under ${PROBLEM_TITLE_MAX} characters.`),
   problem: required(PROBLEM_MAX),
-  // Slides are required (parseRegistration checks them); a written description is optional.
+  // Each is optional on its own; parseRegistration asks for one of the two.
   idea: z.string().trim().max(IDEA_MAX, `Keep this under ${IDEA_MAX} characters.`).transform((value) => value || null),
   ideaSlidesPath: z.string().trim().transform((value) => value || null).pipe(z.string().regex(SLIDES_PATH, 'Upload the slides again.').nullable()),
   ideaSlidesName: z.string().trim().max(200).transform((value) => value || null),
@@ -78,8 +78,8 @@ export function parseRegistration(
   const teamResult = team.safeParse({ idea: '', ideaSlidesPath: '', ideaSlidesName: '', ...values, consent: values.consent === 'on', showcase: values.showcase === 'on', community: values.community === 'on' });
   if (!teamResult.success) for (const issue of teamResult.error.issues) add(String(issue.path[0]), issue.message);
   if (communityRequired && values.community !== 'on') add('community', COMMUNITY_ERROR);
-  // Every team uploads slides: new ones, or ones kept from an earlier save.
-  if (!values.ideaSlidesPath?.trim() && !savedSlides) add('ideaSlides', 'Upload your slides as a PDF or PowerPoint file.');
+  // The idea in words, or as slides (new ones, or ones kept from an earlier save). The database asks the same.
+  if (!values.idea?.trim() && !values.ideaSlidesPath?.trim() && !savedSlides) add('idea', 'Describe your idea in a few lines, or upload slides.');
 
   const members: HackathonMember[] = [];
   for (let index = 0; index < memberCount; index++) {

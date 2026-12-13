@@ -60,9 +60,9 @@ describe('parseRegistration', () => {
     });
   });
 
-  it('needs the problem and its title, slides, a phone, consent and the showcase agreement', () => {
-    const result = parseRegistration(registration(2, { problemTitle: 'ab', problem: ' ', ideaSlidesPath: '', leaderPhone: '123', consent: '', showcase: '' }), sizes);
-    expect('fieldErrors' in result && Object.keys(result.fieldErrors).sort()).toEqual(['consent', 'ideaSlides', 'leaderPhone', 'problem', 'problemTitle', 'showcase']);
+  it('needs the problem and its title, the idea, a phone, consent and the showcase agreement', () => {
+    const result = parseRegistration(registration(2, { problemTitle: 'ab', problem: ' ', idea: '', ideaSlidesPath: '', leaderPhone: '123', consent: '', showcase: '' }), sizes);
+    expect('fieldErrors' in result && Object.keys(result.fieldErrors).sort()).toEqual(['consent', 'idea', 'leaderPhone', 'problem', 'problemTitle', 'showcase']);
   });
 
   it('needs the community box only once a community link is set', () => {
@@ -73,12 +73,14 @@ describe('parseRegistration', () => {
     expect('data' in ticked && ticked.data.community).toBe(true);
   });
 
-  it('needs slides, new or kept from an earlier save, and takes the written idea as optional', () => {
-    const result = parseRegistration(registration(2, { idea: '' }), sizes);
-    expect('data' in result && [result.data.problemTitle, result.data.idea, result.data.ideaSlidesName]).toEqual(['Mess menu on paper', null, 'Pitch.pdf']);
-    expect('data' in parseRegistration(registration(2, { ideaSlidesPath: '', ideaSlidesName: '' }), { ...sizes, savedSlides: true })).toBe(true);
-    const none = parseRegistration(registration(2, { ideaSlidesPath: '', ideaSlidesName: '' }), sizes);
-    expect('fieldErrors' in none && none.fieldErrors.ideaSlides).toEqual(['Upload your slides as a PDF or PowerPoint file.']);
+  it('takes the idea in words, as slides (new or kept from an earlier save), or both', () => {
+    const slidesOnly = parseRegistration(registration(2, { idea: '' }), sizes);
+    expect('data' in slidesOnly && [slidesOnly.data.problemTitle, slidesOnly.data.idea, slidesOnly.data.ideaSlidesName]).toEqual(['Mess menu on paper', null, 'Pitch.pdf']);
+    const wordsOnly = parseRegistration(registration(2, { ideaSlidesPath: '', ideaSlidesName: '' }), sizes);
+    expect('data' in wordsOnly && [wordsOnly.data.idea, wordsOnly.data.ideaSlidesPath]).toEqual(['A small web app that shows it.', null]);
+    expect('data' in parseRegistration(registration(2, { idea: '', ideaSlidesPath: '', ideaSlidesName: '' }), { ...sizes, savedSlides: true })).toBe(true);
+    const none = parseRegistration(registration(2, { idea: '  ', ideaSlidesPath: '', ideaSlidesName: '' }), sizes);
+    expect('fieldErrors' in none && none.fieldErrors).toEqual({ idea: ['Describe your idea in a few lines, or upload slides.'] });
     const forged = parseRegistration(registration(2, { ideaSlidesPath: '../resumes/someone.pdf' }), sizes);
     expect('fieldErrors' in forged && forged.fieldErrors.ideaSlidesPath).toEqual(['Upload the slides again.']);
   });
