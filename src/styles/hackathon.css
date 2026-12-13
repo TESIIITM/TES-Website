@@ -5,7 +5,7 @@
 
 .hack-page p, .hack-page li { text-wrap: pretty; }
 .hack-nowrap { white-space: nowrap; }
-.hk-prose a, .join-closed a, .hk-chapter-body a:not([class]) { color: var(--gh-blue-fg); text-decoration: underline; text-underline-offset: 3px; }
+.hk-prose a, .join-closed a, .hk-chapter-body a:not([class]), .hk-inline-link { color: var(--gh-blue-fg); text-decoration: underline; text-underline-offset: 3px; }
 
 .hk-main { max-width: 1280px; margin: 0 auto; padding: clamp(40px, 6vw, 88px) 5% clamp(72px, 9vw, 128px); }
 

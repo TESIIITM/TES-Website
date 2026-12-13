@@ -2,6 +2,9 @@ import type { Tables } from '@/lib/supabase/database.types';
 
 export type HackathonSettings = Tables<'hackathon_settings'>;
 
+/** Shown when the community box is left unticked, by the server and by the form's own check. */
+export const COMMUNITY_ERROR = 'Join the TES community, then tick this to register.';
+
 /** The hackathon's name when the settings cannot be read. Admins can rename it in the dashboard. */
 export const HACKATHON_NAME = 'campus/fix';
 export type HackathonStatus = 'registered' | 'shortlisted' | 'rejected';

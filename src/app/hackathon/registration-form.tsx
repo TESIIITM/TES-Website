@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent, t
 import { useFormStatus } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy } from 'lucide-react';
 import { initialFormState, type FieldErrors, type FormState } from '@/lib/admin/form-state';
-import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, PROBLEM_TITLE_MAX, memberField } from '@/lib/hackathon/options';
+import { COMMUNITY_ERROR, IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, PROBLEM_TITLE_MAX, memberField } from '@/lib/hackathon/options';
 import { YEARS, yearLabel } from '@/lib/recruitment/options';
 import { clearDraft, readDraft, saveDraft, type Draft } from '../join/draft';
 import { Signature } from '../join/form-art';
@@ -19,6 +19,8 @@ type Props = {
   minTeamSize: number;
   maxTeamSize: number;
   finale: string | null;
+  /** The TES community invite. When set, the team confirms it has joined before registering. */
+  communityUrl?: string | null;
   /** The server action that saves the form: a new registration, or an edit bound to the team's link. */
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
   /** An edit starts from the team as saved, and keeps no draft. */
@@ -53,7 +55,7 @@ function read(form: HTMLFormElement | null, count: number, state: FormState): Sn
 }
 
 /** Quick checks before moving on a step. The server checks everything again. */
-type Checks = { consent: boolean; showcase: boolean; savedSlides: boolean };
+type Checks = { consent: boolean; showcase: boolean; savedSlides: boolean; community: boolean | null };
 
 function stepErrors(step: number, snapshot: Snapshot, checks: Checks): FieldErrors {
   const errors: FieldErrors = {};
@@ -76,6 +78,7 @@ function stepErrors(step: number, snapshot: Snapshot, checks: Checks): FieldErro
   }
   if (step === 2 && !checks.consent) add('consent', 'Please confirm to register.');
   if (step === 2 && !checks.showcase) add('showcase', 'Please agree to register.');
+  if (step === 2 && checks.community === false) add('community', COMMUNITY_ERROR);
   return errors;
 }
 
@@ -159,7 +162,7 @@ function MemberFields({ index, state }: { index: number; state: FormState }) {
   );
 }
 
-export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, action, edit }: Props) {
+export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, communityUrl, action, edit }: Props) {
   const [result, formAction] = useActionState(action, initialFormState);
   // Undefined until read after hydration, so the server and first client render match.
   const [draft, setDraft] = useState<Draft | null>();
@@ -196,7 +199,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
   const topRef = useRef<HTMLDivElement>(null);
   const savedSlides = edit?.values.savedSlides || null;
   const ticked = (id: string) => Boolean(formRef.current?.querySelector<HTMLInputElement>(`#${id}`)?.checked);
-  const checks = (): Checks => ({ consent: ticked('consent'), showcase: ticked('showcase'), savedSlides: Boolean(savedSlides) });
+  const checks = (): Checks => ({ consent: ticked('consent'), showcase: ticked('showcase'), savedSlides: Boolean(savedSlides), community: communityUrl ? ticked('community') : null });
   const refresh = () => {
     const current = read(formRef.current, count, state);
     setSnapshot(current);
@@ -255,6 +258,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
           <p>We have emailed your team leader a confirmation, and told each member they are on the team. Until registration closes, the team can be changed from this private link, which is in the email too:</p>
           {state.secret && <EditLink path={state.secret} />}
           <p className="hk-done-note">Keep the link to yourself: anyone with it can change the registration. Shortlisted teams hear by email and phone.</p>
+          {communityUrl && <p className="hk-done-note">All further updates are shared in the TES community groups. Not in yet? <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">Join the TES community</a>.</p>}
         </section>
         <div className="hk-pass-wrap">{pass}</div>
       </div>
@@ -358,6 +362,14 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, acti
               <p className="join-hint" id="showcase-hint">This covers the code, slides and demo the team submits. Every team agrees to it to take part.</p>
               {shown.fieldErrors?.showcase && <p className="join-error" id="showcase-error">{shown.fieldErrors.showcase[0]}</p>}
             </div>
+            {communityUrl && (
+              <div className="join-consent" data-invalid={shown.fieldErrors?.community ? '' : undefined}>
+                <input id="community" name="community" type="checkbox" defaultChecked={state.values?.community === 'on'} aria-describedby={shown.fieldErrors?.community ? 'community-error' : 'community-hint'} />
+                <label htmlFor="community">Everyone in this team has joined the TES community.</label>
+                <p className="join-hint" id="community-hint">All further updates about the hackathon are shared in the TES community groups. If anyone has not joined yet, <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">join the TES community</a> first.</p>
+                {shown.fieldErrors?.community && <p className="join-error" id="community-error">{shown.fieldErrors.community[0]}</p>}
+              </div>
+            )}
             <div className="hk-step-nav hk-send">
               <button className="hk-button hk-button-quiet" type="button" onClick={() => go(1)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>
               <Signature />

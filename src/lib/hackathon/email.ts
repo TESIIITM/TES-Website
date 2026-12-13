@@ -10,6 +10,12 @@ const paragraph = (words: string, style = 'margin:0 0 16px;font-size:15px;line-h
 const note = (words: string) => paragraph(words, 'margin:0 0 16px;font-size:13px;line-height:1.6;color:#5c5b57;');
 const button = (link: string, label: string) =>
   `<p style="margin:0 0 20px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#1b1b1b;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;">${escapeHtml(label)}</a></p>`;
+/** Where further updates are shared, with the invite as a link; empty when no community link is set. */
+const COMMUNITY_WORDS = 'All further updates about the hackathon are shared in the TES community groups. If you have not joined yet, join here:';
+const communityText = (link?: string | null) => (link ? [`${COMMUNITY_WORDS} ${link}`] : []);
+const communityHtml = (link?: string | null) => (link
+  ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">${escapeHtml(COMMUNITY_WORDS)} <a href="${escapeHtml(link)}" style="color:#0969da;">join the TES community</a>.</p>`
+  : '');
 /** Paragraphs and <br> rather than white-space: pre-wrap, which Gmail ignores. */
 const quoted = (words: string) => `<div style="margin:0 0 20px;padding:16px 18px 2px;border-left:3px solid #1b1b1b;background:#f4f3ef;">
         ${words.split(/\n{2,}/).map((block) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.65;">${block.split('\n').map(escapeHtml).join('<br>')}</p>`).join('\n        ')}
@@ -74,13 +80,15 @@ type RegistrationEmail = {
   updated?: boolean;
   /** The hackathon's name, from its settings. */
   event: string;
+  /** The TES community invite, from the settings. */
+  community?: string | null;
 };
 
 /**
  * The confirmation the team leader receives after registering, or after editing
  * the registration: the team as saved, what happens next, and the edit link.
  */
-export function registrationEmail({ leader, team, problem, slides, members, link, closesAt, shortlistOn, updated, event }: RegistrationEmail): Email {
+export function registrationEmail({ leader, team, problem, slides, members, link, closesAt, shortlistOn, updated, event, community }: RegistrationEmail): Email {
   const intro = updated
     ? `You changed your team's registration for ${event}. This is the team as it stands now.`
     : `Your team is registered for ${event}, the TES hackathon. This is what we have.`;
@@ -100,32 +108,34 @@ export function registrationEmail({ leader, team, problem, slides, members, link
   const detailText = details.map(([label, value]) => `${label}: ${value.replace(/\n/g, ' — ')}`).join('\n');
   return {
     subject: updated ? `${team}: registration updated` : `${team} is registered for ${event}`,
-    text: [`Hi ${firstNameOf(leader)},`, intro, detailText, editing, link, next, keep, signOff].join('\n\n'),
+    text: [`Hi ${firstNameOf(leader)},`, intro, detailText, editing, link, next, ...communityText(community), keep, signOff].join('\n\n'),
     html: layout(link, leader, `${paragraph(intro)}
       ${rows(details)}
       ${paragraph(editing)}
       ${button(link, 'Edit your registration')}
       ${paragraph(next)}
+      ${communityHtml(community)}
       ${note(keep)}`),
   };
 }
 
-type MemberEmail = { name: string; team: string; leader: string; leaderEmail: string; page: string; closesAt: string | null; event: string };
+type MemberEmail = { name: string; team: string; leader: string; leaderEmail: string; page: string; closesAt: string | null; event: string; community?: string | null };
 
 /**
  * The note every other member receives: they are on a team, who registered them,
  * and what to do if that is a mistake. It carries no edit link.
  */
-export function memberNoticeEmail({ name, team, leader, leaderEmail, page, closesAt, event }: MemberEmail): Email {
+export function memberNoticeEmail({ name, team, leader, leaderEmail, page, closesAt, event, community }: MemberEmail): Email {
   const intro = `${leader} has registered you as a member of ${team} for ${event}, the TES hackathon.`;
   const changes = `Changes to the team go through your team leader${closesAt ? `, until registration closes on ${closesAt}` : ''}: ${leaderEmail}.`;
   const mistake = 'Not expecting this? Each student can be on one team only, so tell your team leader or ask the organisers from the hackathon page.';
   return {
     subject: `You are on ${team} for ${event}`,
-    text: [`Hi ${firstNameOf(name)},`, intro, changes, page, mistake, signOff].join('\n\n'),
+    text: [`Hi ${firstNameOf(name)},`, intro, changes, page, ...communityText(community), mistake, signOff].join('\n\n'),
     html: layout(page, name, `${paragraph(intro)}
       ${paragraph(changes)}
       ${button(page, 'The rules and timeline')}
+      ${communityHtml(community)}
       ${note(mistake)}`),
   };
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { FieldErrors } from '@/lib/admin/form-state';
 import { YEARS } from '@/lib/recruitment/options';
-import { IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, PROBLEM_TITLE_MAX, QUESTION_MAX, SLIDES_PATH, memberField, parseJudging } from './options';
+import { COMMUNITY_ERROR, IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, PROBLEM_TITLE_MAX, QUESTION_MAX, SLIDES_PATH, memberField, parseJudging } from './options';
 
 const required = (max: number) => z.string().trim().min(1, 'Required.').max(max, `Keep this under ${max} characters.`);
 
@@ -41,6 +41,8 @@ const team = z.object({
     .pipe(z.string().regex(/^\+?[0-9]{10,13}$/, 'Enter a phone number with 10 digits, e.g. 98765 43210.')),
   consent: z.literal(true, { error: 'Please confirm to register.' }),
   showcase: z.literal(true, { error: 'Please agree to register.' }),
+  // Asked only once an admin has set the community link; parseRegistration requires it then.
+  community: z.boolean(),
 });
 
 export type HackathonMember = z.output<typeof member>;
@@ -50,7 +52,7 @@ const MEMBER_FIELDS = ['name', 'rollNumber', 'email', 'yearOfStudy', 'github'] a
 
 /** Every form field a registration can send, for `readValues`. */
 export function registrationFields(maxTeamSize: number): string[] {
-  const fields = ['teamName', 'problemTitle', 'problem', 'idea', 'ideaSlidesPath', 'ideaSlidesName', 'leaderPhone', 'consent', 'showcase', 'memberCount'];
+  const fields = ['teamName', 'problemTitle', 'problem', 'idea', 'ideaSlidesPath', 'ideaSlidesName', 'leaderPhone', 'consent', 'showcase', 'community', 'memberCount'];
   for (let index = 0; index < maxTeamSize; index++) fields.push(...MEMBER_FIELDS.map((field) => memberField(index, field)));
   return fields;
 }
@@ -62,7 +64,7 @@ export function registrationFields(maxTeamSize: number): string[] {
  */
 export function parseRegistration(
   values: Record<string, string>,
-  { minTeamSize, maxTeamSize, savedSlides = false }: { minTeamSize: number; maxTeamSize: number; savedSlides?: boolean },
+  { minTeamSize, maxTeamSize, savedSlides = false, communityRequired = false }: { minTeamSize: number; maxTeamSize: number; savedSlides?: boolean; communityRequired?: boolean },
 ): { data: HackathonRegistration } | { fieldErrors: FieldErrors } {
   const fieldErrors: FieldErrors = {};
   const add = (key: string, message: string) => (fieldErrors[key] ??= []).push(message);
@@ -73,8 +75,9 @@ export function parseRegistration(
   }
   const memberCount = Math.min(Math.max(Number.isInteger(count) ? count : minTeamSize, 1), maxTeamSize);
 
-  const teamResult = team.safeParse({ idea: '', ideaSlidesPath: '', ideaSlidesName: '', ...values, consent: values.consent === 'on', showcase: values.showcase === 'on' });
+  const teamResult = team.safeParse({ idea: '', ideaSlidesPath: '', ideaSlidesName: '', ...values, consent: values.consent === 'on', showcase: values.showcase === 'on', community: values.community === 'on' });
   if (!teamResult.success) for (const issue of teamResult.error.issues) add(String(issue.path[0]), issue.message);
+  if (communityRequired && values.community !== 'on') add('community', COMMUNITY_ERROR);
   // Every team uploads slides: new ones, or ones kept from an earlier save.
   if (!values.ideaSlidesPath?.trim() && !savedSlides) add('ideaSlides', 'Upload your slides as a PDF or PowerPoint file.');
 
@@ -139,6 +142,7 @@ export const hackathonSettingsSchema = z
     popupTitle: required(80),
     popupBody: required(400),
     popupButtonLabel: required(40),
+    communityUrl: z.string().trim().max(300, 'Keep this under 300 characters.').default('').transform((value) => value || null).pipe(z.string().regex(/^https:\/\/\S+$/, 'Use a full https:// link, e.g. the WhatsApp community invite.').nullable()),
     popupButtonHref: z.string().trim().max(300, 'Keep this under 300 characters.').regex(/^(\/\S*|https:\/\/\S+)$/, 'Use a page on the site, e.g. /hackathon, or a full https:// link.'),
     judging: required(2000).superRefine((value, context) => {
       const result = parseJudging(value);
