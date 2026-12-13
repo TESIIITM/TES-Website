@@ -10,6 +10,7 @@ import { clearDraft, readDraft, saveDraft, type Draft } from '../join/draft';
 import { Signature } from '../join/form-art';
 import { PeopleGlyph } from './art';
 import { CountedText, Field } from './field';
+import { useFullLink } from './full-link';
 import { SlidesUpload } from './slides-upload';
 import { TeamPass, type PassMember } from './team-pass';
 
@@ -97,8 +98,7 @@ function Submit({ edit }: { edit: boolean }) {
 
 /** The leader's edit link, shown once after registering, in case the email does not arrive. */
 function EditLink({ path }: { path: string }) {
-  // Only shown after the action has run, so this is always in the browser.
-  const url = new URL(path, window.location.href).toString();
+  const url = useFullLink(path);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
