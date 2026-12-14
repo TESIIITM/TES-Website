@@ -1,10 +1,9 @@
 /* Ruled rows for events and earlier announcements, in the reading list's manner (.story-row in site.css): no cards, no timeline. */
 
 .ruled-rows { margin: 0; padding: 0; list-style: none; }
-.ruled-row { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: baseline; padding: 22px 2px; border-top: 1px solid var(--border); }
+.ruled-row { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: baseline; padding: 22px 2px; border-top: 1px solid var(--border); }
 .ruled-row:last-child { border-bottom: 1px solid var(--border); }
-/* Uppercase like the reading list's dates (formatStoryDate); a range across two years wraps. */
-.ruled-row-date { color: var(--muted); font: 500 13px var(--sans); text-transform: uppercase; }
+.ruled-row-date { color: var(--muted); font: 500 13px var(--sans); white-space: nowrap; }
 .ruled-row h3, .ruled-row h5 { margin: 0; font: 600 clamp(19px, 1.8vw, 23px)/1.25 var(--serif); letter-spacing: -.025em; }
 .ruled-row p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .ruled-row .ruled-row-meta { color: var(--text); font-size: 13px; }

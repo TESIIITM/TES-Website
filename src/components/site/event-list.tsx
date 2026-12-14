@@ -1,5 +1,5 @@
 import type { SiteEvent } from '@/lib/content/types';
-import { formatEventDates } from '@/lib/format';
+import { formatStoryDates } from '@/lib/format';
 
 /**
  * Events as ruled rows, like the reading list under Learn: the date on the
@@ -13,7 +13,7 @@ export function EventList({ events, headingLevel = 3 }: { events: SiteEvent[]; h
         const place = [event.time, event.venue].filter(Boolean).join(', ');
         return (
           <li className="ruled-row" key={event.id}>
-            <span className="ruled-row-date">{formatEventDates(event.startsOn, event.endsOn)}</span>
+            <span className="ruled-row-date">{formatStoryDates(event.startsOn, event.endsOn)}</span>
             <div>
               <Heading>{event.title}</Heading>
               <p>{event.summary}</p>

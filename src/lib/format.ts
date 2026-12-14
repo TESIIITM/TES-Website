@@ -54,6 +54,15 @@ export function formatEventDates(startsOn: string, endsOn: string | null): strin
   return `${Number(startDay)}–${formatDate(endsOn)}`;
 }
 
+/** An event's days in the public site's style, like formatStoryDate: `05 DEC 2026`, `14–15 DEC 2026`. */
+export function formatStoryDates(startsOn: string, endsOn: string | null): string {
+  if (!endsOn || endsOn === startsOn) return formatStoryDate(startsOn);
+  const [startYear, startMonth, startDay] = startsOn.split('-');
+  if (startYear !== endsOn.slice(0, 4)) return `${formatStoryDate(startsOn)} – ${formatStoryDate(endsOn)}`;
+  if (startMonth !== endsOn.slice(5, 7)) return `${startDay} ${MONTHS[Number(startMonth) - 1]} – ${formatStoryDate(endsOn)}`;
+  return `${startDay}–${formatStoryDate(endsOn)}`;
+}
+
 /** Today in India as `YYYY-MM-DD`, which decides whether an event is coming up or over. */
 export function indiaToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);

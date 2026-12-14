@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, CircleDot, Megaphone } from 'lucide-react';
-import { announcementTitle, formatDate, splitEvents } from '@/lib/format';
+import { announcementTitle, formatStoryDate, splitEvents } from '@/lib/format';
 import type { Announcement, InstagramPost, SiteEvent } from '@/lib/content/types';
 import { EventList } from './event-list';
 import { InstagramPosts } from './instagram-posts';
@@ -24,7 +24,7 @@ export function GatherPanel({ announcements, events, today, instagramPosts, inst
           <ol className="ruled-rows">
             {earlier.slice(0, MAX_EARLIER).map((item) => (
               <li className="ruled-row" key={item.id}>
-                <span className="ruled-row-date">{formatDate(item.publishedOn)}</span>
+                <span className="ruled-row-date">{formatStoryDate(item.publishedOn)}</span>
                 <div>
                   <h5>{announcementTitle(item)}</h5>
                   <p>{item.summary}</p>

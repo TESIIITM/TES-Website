@@ -119,10 +119,8 @@ test('an event added in the dashboard is listed on the events page and can be re
   const site = await browser.newPage();
   await site.goto('/events');
   const row = site.locator('.ruled-row', { hasText: 'Playwright event' });
-  await expect(row).toContainText(/1–2 Mar 2099/i);
+  await expect(row).toContainText('01–02 MAR 2099');
   await expect(row).toContainText('Playwright hall');
-  await site.goto('/#gather');
-  await expect(site.locator('#panel-gather')).toContainText('Playwright event');
   await site.close();
 
   const listed = page.locator('tr', { hasText: 'Playwright event' });

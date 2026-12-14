@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { announcementTitle, formatCount, formatDate, formatEventDates, formatStoryDate, indiaToday, initials, ordinal, splitEvents, weekStart } from '@/lib/format';
+import { announcementTitle, formatCount, formatDate, formatEventDates, formatStoryDate, formatStoryDates, indiaToday, initials, ordinal, splitEvents, weekStart } from '@/lib/format';
 
 describe('formatStoryDate', () => {
   it('formats ISO dates the way the reading list shows them', () => {
@@ -90,5 +90,14 @@ describe('splitEvents', () => {
   it('lists past events latest first', () => {
     const { past } = splitEvents([event('sep', '2026-09-01'), event('oct', '2026-10-24'), event('aug', '2026-08-15')], '2026-12-14');
     expect(past.map((item) => item.id)).toEqual(['oct', 'sep', 'aug']);
+  });
+});
+
+describe('formatStoryDates', () => {
+  it('writes event days like the reading list does', () => {
+    expect(formatStoryDates('2026-12-05', null)).toBe('05 DEC 2026');
+    expect(formatStoryDates('2026-12-14', '2026-12-15')).toBe('14–15 DEC 2026');
+    expect(formatStoryDates('2026-11-30', '2026-12-02')).toBe('30 NOV – 02 DEC 2026');
+    expect(formatStoryDates('2026-12-30', '2027-01-02')).toBe('30 DEC 2026 – 02 JAN 2027');
   });
 });
