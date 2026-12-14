@@ -1,16 +1,16 @@
-/* Events as ruled rows, in the reading list's manner (.story-row in site.css): no cards, no timeline. */
+/* Ruled rows for events and earlier announcements, in the reading list's manner (.story-row in site.css): no cards, no timeline. */
 
-.event-rows { margin: 0; padding: 0; list-style: none; }
-.event-row { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: baseline; padding: 22px 2px; border-top: 1px solid var(--border); }
-.event-row:last-child { border-bottom: 1px solid var(--border); }
-.event-row-date { color: var(--muted); font: 500 13px var(--sans); white-space: nowrap; }
-.event-row h3, .event-row h5 { margin: 0; font: 600 clamp(19px, 1.8vw, 23px)/1.25 var(--serif); letter-spacing: -.025em; }
-.event-row p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.event-row .event-row-meta { color: var(--text); font-size: 13px; }
-.event-row-meta a { color: var(--git-blue); font-weight: 600; }
-.event-row-meta a:hover { text-decoration: underline; }
+.ruled-rows { margin: 0; padding: 0; list-style: none; }
+.ruled-row { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: baseline; padding: 22px 2px; border-top: 1px solid var(--border); }
+.ruled-row:last-child { border-bottom: 1px solid var(--border); }
+.ruled-row-date { color: var(--muted); font: 500 13px var(--sans); white-space: nowrap; }
+.ruled-row h3, .ruled-row h5 { margin: 0; font: 600 clamp(19px, 1.8vw, 23px)/1.25 var(--serif); letter-spacing: -.025em; }
+.ruled-row p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.ruled-row .ruled-row-meta { color: var(--text); font-size: 13px; }
+.ruled-row-meta a { color: var(--git-blue); font-weight: 600; }
+.ruled-row-meta a:hover { text-decoration: underline; }
 @media (max-width: 620px) {
-  .event-row { grid-template-columns: 1fr; gap: 6px; }
+  .ruled-row { grid-template-columns: 1fr; gap: 6px; }
 }
 
 /* The page: the site's brand and a way back, a title, then the two lists. */
@@ -28,8 +28,8 @@
 .events-empty a { color: var(--git-blue); font-weight: 600; }
 
 /* Under Gather: site.css lays out every div in .activity-strip as a padded grid row, so the rows get their own spacing. */
-.activity-strip .event-rows { margin-top: 18px; }
-.activity-strip .event-row-date { color: var(--muted); font: 500 13px var(--sans); letter-spacing: 0; }
+.activity-strip .ruled-rows { margin-top: 18px; }
+.activity-strip .ruled-row-date { color: var(--muted); font: 500 13px var(--sans); letter-spacing: 0; }
 .activity-strip > .gather-events-foot { display: block; margin-top: 18px; padding: 0; border: 0; }
 .gather-events-foot a { color: var(--git-blue); font-size: 14px; font-weight: 600; }
 .gather-events-foot a:hover { text-decoration: underline; }

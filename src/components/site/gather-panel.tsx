@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, CircleDot, Megaphone } from 'lucide-react';
-import { announcementTitle, formatStoryDate, splitEvents } from '@/lib/format';
+import { announcementTitle, formatDate, splitEvents } from '@/lib/format';
 import type { Announcement, InstagramPost, SiteEvent } from '@/lib/content/types';
 import { EventList } from './event-list';
 import { InstagramPosts } from './instagram-posts';
@@ -21,12 +21,15 @@ export function GatherPanel({ announcements, events, today, instagramPosts, inst
       {earlier.length > 0 && (
         <div className="activity-strip">
           <h4 className="strip-label"><Megaphone size={15} aria-hidden="true" /> Earlier announcements</h4>
-          <ol className="activity-timeline">
+          <ol className="ruled-rows">
             {earlier.slice(0, MAX_EARLIER).map((item) => (
-              <li key={item.id}>
-                <span className="activity-date">{formatStoryDate(item.publishedOn)}</span>
-                <h5>{item.primaryAction ? <a href={item.primaryAction.url} target="_blank" rel="noopener noreferrer">{announcementTitle(item)}</a> : announcementTitle(item)}</h5>
-                <p>{item.summary}</p>
+              <li className="ruled-row" key={item.id}>
+                <span className="ruled-row-date">{formatDate(item.publishedOn)}</span>
+                <div>
+                  <h5>{announcementTitle(item)}</h5>
+                  <p>{item.summary}</p>
+                  {item.primaryAction && <p className="ruled-row-meta"><a href={item.primaryAction.url} target="_blank" rel="noopener noreferrer">{item.primaryAction.label}</a></p>}
+                </div>
               </li>
             ))}
           </ol>
