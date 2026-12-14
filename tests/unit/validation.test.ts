@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { announcementSchema, changePasswordSchema, memberSchema, newPasswordSchema, settingsSchema, storySchema, techNewsSchema, instagramPostSchema, youtubeVideoSchema, githubRepoSchema, githubSettingsSchema } from '@/lib/validation';
+import { announcementSchema, changePasswordSchema, eventSchema, memberSchema, newPasswordSchema, settingsSchema, storySchema, techNewsSchema, instagramPostSchema, youtubeVideoSchema, githubRepoSchema, githubSettingsSchema } from '@/lib/validation';
 
 const member = { name: 'Rohinth S', role: 'Club head', group: 'student', linkedinUrl: '', sortOrder: '2', isPublished: true };
 
@@ -33,6 +33,25 @@ describe('storySchema', () => {
 
   it('requires a real calendar date', () => {
     expect(storySchema.safeParse({ ...story, publishedOn: '2026-02-30' }).success).toBe(false);
+  });
+});
+
+describe('eventSchema', () => {
+  const event = { title: 'Git internals', summary: 'How Git stores your work.', startsOn: '2026-11-20', endsOn: '', time: '', venue: '', linkLabel: '', linkUrl: '', isPublished: true };
+
+  it('turns empty optional fields into null', () => {
+    expect(eventSchema.parse(event)).toMatchObject({ endsOn: null, time: null, venue: null, linkLabel: null, linkUrl: null });
+  });
+
+  it('refuses an end before the start', () => {
+    expect(eventSchema.safeParse({ ...event, endsOn: '2026-11-19' }).success).toBe(false);
+    expect(eventSchema.safeParse({ ...event, endsOn: '2026-11-21' }).success).toBe(true);
+  });
+
+  it('needs both halves of the link and an https address', () => {
+    expect(eventSchema.safeParse({ ...event, linkLabel: 'See the post' }).success).toBe(false);
+    expect(eventSchema.safeParse({ ...event, linkLabel: 'See the post', linkUrl: 'http://instagram.com/p/x/' }).success).toBe(false);
+    expect(eventSchema.safeParse({ ...event, linkLabel: 'See the post', linkUrl: 'https://www.instagram.com/p/x/' }).success).toBe(true);
   });
 });
 

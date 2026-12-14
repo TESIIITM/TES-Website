@@ -1,15 +1,20 @@
-import { ArrowUpRight, CircleDot, Megaphone } from 'lucide-react';
-import { announcementTitle, formatStoryDate } from '@/lib/format';
-import type { Announcement, InstagramPost } from '@/lib/content/types';
+import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, CalendarDays, CircleDot, Megaphone } from 'lucide-react';
+import { announcementTitle, formatStoryDate, splitEvents } from '@/lib/format';
+import type { Announcement, InstagramPost, SiteEvent } from '@/lib/content/types';
+import { EventList } from './event-list';
 import { InstagramPosts } from './instagram-posts';
 
 /** Announcements after the featured one, listed under it. */
 const MAX_EARLIER = 3;
+/** Events listed under Gather; /events lists every one. */
+const MAX_EVENTS = 3;
 
-type Props = { announcements: Announcement[]; instagramPosts: InstagramPost[]; instagramUrl: string };
+type Props = { announcements: Announcement[]; events: SiteEvent[]; today: string; instagramPosts: InstagramPost[]; instagramUrl: string };
 
-export function GatherPanel({ announcements, instagramPosts, instagramUrl }: Props) {
+export function GatherPanel({ announcements, events, today, instagramPosts, instagramUrl }: Props) {
   const [featured, ...earlier] = announcements;
+  const { upcoming, past } = splitEvents(events, today);
   return (
     <div className="gather-panel">
       {featured ? <FeaturedAnnouncement announcement={featured} /> : <NoAnnouncements instagramUrl={instagramUrl} />}
@@ -25,6 +30,13 @@ export function GatherPanel({ announcements, instagramPosts, instagramUrl }: Pro
               </li>
             ))}
           </ol>
+        </div>
+      )}
+      {events.length > 0 && (
+        <div className="activity-strip">
+          <h4 className="strip-label"><CalendarDays size={15} aria-hidden="true" /> {upcoming.length > 0 ? 'Coming up' : 'Recent events'}</h4>
+          <EventList events={(upcoming.length > 0 ? upcoming : past).slice(0, MAX_EVENTS)} headingLevel={5} />
+          <div className="gather-events-foot"><Link className="pill-button" href="/events">All events <ArrowRight size={16} aria-hidden="true" /></Link></div>
         </div>
       )}
       {instagramPosts.length > 0 && <InstagramPosts posts={instagramPosts} instagramUrl={instagramUrl} />}

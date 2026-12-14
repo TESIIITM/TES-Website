@@ -1,5 +1,5 @@
 import type { Tables } from '@/lib/supabase/database.types';
-import type { Action, Announcement, ContributorsSection, Domain, InstagramPost, Member, Repository, SiteLinks, Story, TechNewsIssue, YouTubeVideo } from './types';
+import type { Action, Announcement, SiteEvent, ContributorsSection, Domain, InstagramPost, Member, Repository, SiteLinks, Story, TechNewsIssue, YouTubeVideo } from './types';
 
 export function toMember(row: Tables<'members'>): Member {
   return {
@@ -43,6 +43,19 @@ export function toAnnouncement(row: Tables<'announcements'>): Announcement {
     primaryAction: toAction(row.primary_label, row.primary_url),
     secondaryAction: toAction(row.secondary_label, row.secondary_url),
     publishedOn: row.published_on,
+  };
+}
+
+export function toEvent(row: Tables<'events'>): SiteEvent {
+  return {
+    id: row.id,
+    title: row.title,
+    summary: row.summary,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    time: row.time_label,
+    venue: row.venue,
+    link: toAction(row.link_label, row.link_url),
   };
 }
 

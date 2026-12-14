@@ -42,6 +42,31 @@ export function ordinal(index: number): string {
   return String(index).padStart(2, '0');
 }
 
+/**
+ * An event's days: `14 Dec 2026`, `14–15 Dec 2026`, `30 Nov – 2 Dec 2026` or
+ * `30 Dec 2026 – 2 Jan 2027`. A one-day event may repeat its start as its end.
+ */
+export function formatEventDates(startsOn: string, endsOn: string | null): string {
+  if (!endsOn || endsOn === startsOn) return formatDate(startsOn);
+  const [startYear, startMonth, startDay] = startsOn.split('-');
+  if (startYear !== endsOn.slice(0, 4)) return `${formatDate(startsOn)} – ${formatDate(endsOn)}`;
+  if (startMonth !== endsOn.slice(5, 7)) return `${Number(startDay)} ${MONTH_NAMES[Number(startMonth) - 1]} – ${formatDate(endsOn)}`;
+  return `${Number(startDay)}–${formatDate(endsOn)}`;
+}
+
+/** Today in India as `YYYY-MM-DD`, which decides whether an event is coming up or over. */
+export function indiaToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
+}
+
+/** Events still running or ahead, soonest first, and those over, latest first. */
+export function splitEvents<T extends { startsOn: string; endsOn: string | null }>(events: T[], today: string): { upcoming: T[]; past: T[] } {
+  const isOver = (event: T) => (event.endsOn ?? event.startsOn) < today;
+  const upcoming = events.filter((event) => !isOver(event)).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const past = events.filter(isOver).sort((a, b) => b.startsOn.localeCompare(a.startsOn));
+  return { upcoming, past };
+}
+
 /** "Tech" + "Lekhan." → "Tech Lekhan." */
 export function announcementTitle({ title, titleEmphasis }: { title: string; titleEmphasis: string | null }): string {
   return titleEmphasis ? `${title} ${titleEmphasis}` : title;

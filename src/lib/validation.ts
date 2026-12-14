@@ -144,6 +144,23 @@ export const announcementSchema = z
     requirePair(value.secondaryLabel, value.secondaryUrl, 'secondaryLabel', 'secondaryUrl', ctx);
   });
 
+export const eventSchema = z
+  .object({
+    title: required(120),
+    summary: required(600),
+    startsOn: isoDate,
+    endsOn: z.string().trim().transform((value) => value || null).pipe(isoDate.nullable()),
+    time: optional(40),
+    venue: optional(120),
+    linkLabel: optional(60),
+    linkUrl: optionalHttpsUrl,
+    isPublished: z.boolean(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.endsOn && value.endsOn < value.startsOn) ctx.addIssue({ code: 'custom', path: ['endsOn'], message: 'Pick a day on or after the start.' });
+    requirePair(value.linkLabel, value.linkUrl, 'linkLabel', 'linkUrl', ctx);
+  });
+
 export const settingsSchema = z.object({
   github: httpsUrl,
   repository: httpsUrl,

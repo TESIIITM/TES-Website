@@ -9,9 +9,10 @@ import { LearnPanel } from './learn-panel';
 import { nextTabIndex, panels, type Panel } from './navigation';
 import { SectionHead } from './section-head';
 
-type Props = { panel: Panel; onPanel: (panel: Panel) => void; content: SiteContent };
+/** `today` is India's date from the server, so the events under Gather render the same on both sides. */
+type Props = { panel: Panel; onPanel: (panel: Panel) => void; content: SiteContent; today: string };
 
-export function Explorer({ panel, onPanel, content }: Props) {
+export function Explorer({ panel, onPanel, content, today }: Props) {
   const reduceMotion = useReducedMotion();
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = nextTabIndex(event.key, index, panels.length);
@@ -37,7 +38,7 @@ export function Explorer({ panel, onPanel, content }: Props) {
           <motion.div key={panel} id={`panel-${panel}`} role="tabpanel" aria-labelledby={`tab-${panel}`} tabIndex={0} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -10 }} transition={{ duration: 0.24 }}>
             {panel === 'build' && <BuildPanel links={content.links} repositories={content.repositories} contributors={content.contributors} />}
             {panel === 'learn' && <LearnPanel stories={content.stories} videos={content.videos} mediumUrl={content.links.medium} />}
-            {panel === 'gather' && <GatherPanel announcements={content.announcements} instagramPosts={content.instagramPosts} instagramUrl={content.links.instagram} />}
+            {panel === 'gather' && <GatherPanel announcements={content.announcements} events={content.events} today={today} instagramPosts={content.instagramPosts} instagramUrl={content.links.instagram} />}
           </motion.div>
         </AnimatePresence>
       </div>

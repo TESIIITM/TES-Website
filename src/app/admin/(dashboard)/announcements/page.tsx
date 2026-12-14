@@ -19,7 +19,7 @@ export default async function AnnouncementsPage() {
       <PageHeader
        
         title="Announcements"
-        description="The newest published announcement is featured under Gather. The next three are listed below it."
+        description="The newest published announcement is featured under Gather and the next three are listed below it. Put events under Events, where every one stays listed."
         action={{ href: '/admin/announcements/new', label: 'Add announcement' }}
       />
       {announcements.length === 0 ? (

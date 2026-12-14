@@ -21,7 +21,7 @@ function scrollBehavior(): ScrollBehavior {
 }
 
 /** The single-page site. Sections are addressed by URL hash so Back and Forward work. */
-export function SiteShell({ content }: { content: SiteContent }) {
+export function SiteShell({ content, today }: { content: SiteContent; today: string }) {
   const [panel, setPanel] = useState<Panel>('build');
   const [commandOpen, setCommandOpen] = useState(false);
 
@@ -86,7 +86,7 @@ export function SiteShell({ content }: { content: SiteContent }) {
         {content.popup && <HomePopup popup={content.popup} />}
         <div className="site-sections">
           <About domains={content.domains} />
-          <Explorer panel={panel} onPanel={(value) => navigate(value, false)} content={content} />
+          <Explorer panel={panel} onPanel={(value) => navigate(value, false)} content={content} today={today} />
           {content.techNews && <TechNews issue={content.techNews} />}
           <People members={content.members} />
           <JoinPath navigate={navigate} links={content.links} />

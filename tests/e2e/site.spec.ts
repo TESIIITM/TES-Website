@@ -124,3 +124,13 @@ test('production UI has no runtime errors, broken images, or horizontal overflow
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('the events page lists coming and past events and leads back to Gather', async ({ page }) => {
+  const response = await page.goto('/events');
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Coming up' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole('link', { name: 'Back to the site' }).click();
+  await selected(page, 'Gather');
+});
