@@ -11,6 +11,7 @@ import { questionPath } from '@/lib/hackathon/questions';
 import { siteOrigin } from '@/lib/site-origin';
 import { hackathonReviewSchema, hackathonSettingsSchema, questionMessageSchema } from '@/lib/hackathon/validation';
 import { sendMail } from '@/lib/recruitment/email';
+import { createServiceClient } from '@/lib/supabase/server';
 
 const LIST = '/admin/hackathon';
 const SETTINGS_FIELDS = ['isPublic', 'isOpen', 'title', 'tagline', 'about', 'schedule', 'startsOn', 'endsOn', 'registrationOpensAt', 'registrationClosesAt', 'shortlistOn', 'submissionDueAt', 'finaleOn', 'finaleVenue', 'minTeamSize', 'maxTeamSize', 'prizes', 'rules', 'judging', 'siteButtonVisible', 'siteButtonLabel', 'siteButtonDetail', 'popupVisible', 'popupTitle', 'popupBody', 'popupButtonLabel', 'popupButtonHref', 'communityUrl'] as const;
@@ -111,8 +112,12 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
   const parsed = questionMessageSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
 
-  const { data: question } = await supabase.from('hackathon_questions').select('id, name, email, subject, access_token').eq('id', id).maybeSingle();
+  // Read as the signed-in staff member, so row level security decides who may answer.
+  const { data: question } = await supabase.from('hackathon_questions').select('id, name, email, subject').eq('id', id).maybeSingle();
   if (!question) return failed('This question no longer exists.', values);
+  // The private link's token is not readable by signed-in users; the server reads it for the email.
+  const { data: secret } = (await createServiceClient()?.from('hackathon_questions').select('access_token').eq('id', id).maybeSingle()) ?? { data: null };
+  if (!secret) return failed('The reply could not be sent right now. Try again in a few minutes.', values);
 
   const { data: message, error } = await supabase.from('hackathon_question_messages')
     // Staff see who replied; the student only ever sees Team TES.
@@ -127,7 +132,7 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
     .eq('id', id);
   if (statusError) console.error('Hackathon question status failed:', statusError.code, statusError.message);
 
-  const link = `${await siteOrigin()}${questionPath(question.access_token)}`;
+  const link = `${await siteOrigin()}${questionPath(secret.access_token)}`;
   const { data: settings } = await supabase.from('hackathon_settings').select('title').maybeSingle();
   const email = await sendMail(question.email, questionReplyEmail({ name: question.name, subject: question.subject, reply: parsed.data.body, link, event: settings?.title ?? HACKATHON_NAME }));
   const { error: emailError } = await supabase.from('hackathon_question_messages')
@@ -137,7 +142,7 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
 
   revalidatePath(QUESTIONS);
   revalidatePath(`${QUESTIONS}/${id}`);
-  revalidatePath(questionPath(question.access_token));
+  revalidatePath(questionPath(secret.access_token));
   const sent = email.status === 'sent' ? `Sent, and emailed to ${question.email}.` : email.status === 'disabled' ? 'Sent. Email is not set up, so they were not told; they can see it at their link.' : 'Sent, but the email to them failed. They can still see it at their link.';
   return { status: 'saved', message: sent };
 }
