@@ -1,0 +1,35 @@
+/* Ruled rows for events and earlier announcements, in the reading list's manner (.story-row in site.css): no cards, no timeline. */
+
+.ruled-rows { margin: 0; padding: 0; list-style: none; }
+.ruled-row { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: baseline; padding: 22px 2px; border-top: 1px solid var(--border); }
+.ruled-row:last-child { border-bottom: 1px solid var(--border); }
+.ruled-row-date { color: var(--muted); font: 500 13px var(--sans); white-space: nowrap; }
+.ruled-row h3, .ruled-row h5 { margin: 0; font: 600 clamp(19px, 1.8vw, 23px)/1.25 var(--serif); letter-spacing: -.025em; }
+.ruled-row p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.ruled-row .ruled-row-meta { color: var(--text); font-size: 13px; }
+.ruled-row-meta a { color: var(--git-blue); font-weight: 600; }
+.ruled-row-meta a:hover { text-decoration: underline; }
+@media (max-width: 620px) {
+  .ruled-row { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* The page: the site's brand and a way back, a title, then the two lists. */
+.events-page { min-height: 100svh; }
+.events-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 980px; margin: 0 auto; padding: 22px 5%; }
+.events-top .brand { display: inline-flex; align-items: center; gap: 8px; }
+.events-back { color: var(--muted); font-size: 14px; font-weight: 600; }
+.events-back:hover { color: var(--text); }
+.events-main { max-width: 980px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) 5% 96px; }
+.events-main h1 { margin: 0; font: 600 clamp(44px, 6vw, 72px)/1 var(--serif); letter-spacing: -.05em; }
+.events-lede { max-width: 560px; margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
+.events-group { margin-top: clamp(40px, 5vw, 60px); }
+.events-group h2 { margin: 0 0 14px; font: 600 15px/1.3 var(--sans); letter-spacing: -.01em; }
+.events-empty { margin: 0; padding: 22px 2px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--muted); font-size: 15px; line-height: 1.6; }
+.events-empty a { color: var(--git-blue); font-weight: 600; }
+
+/* Under Gather: site.css lays out every div in .activity-strip as a padded grid row, so the rows get their own spacing. */
+.activity-strip .ruled-rows { margin-top: 18px; }
+.activity-strip .ruled-row-date { color: var(--muted); font: 500 13px var(--sans); letter-spacing: 0; }
+.activity-strip > .gather-events-foot { display: block; margin-top: 18px; padding: 0; border: 0; }
+.gather-events-foot a { color: var(--git-blue); font-size: 14px; font-weight: 600; }
+.gather-events-foot a:hover { text-decoration: underline; }

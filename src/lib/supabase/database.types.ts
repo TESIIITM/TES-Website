@@ -81,6 +81,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"events": {
+                  Row: {
+                    "created_at": string,"ends_on": string | null,"id": string,"is_published": boolean,"link_label": string | null,"link_url": string | null,"starts_on": string,"summary": string,"time_label": string | null,"title": string,"updated_at": string,"venue": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_on"?: string | null,"id"?: string,"is_published"?: boolean,"link_label"?: string | null,"link_url"?: string | null,"starts_on": string,"summary": string,"time_label"?: string | null,"title": string,"updated_at"?: string,"venue"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_on"?: string | null,"id"?: string,"is_published"?: boolean,"link_label"?: string | null,"link_url"?: string | null,"starts_on"?: string,"summary"?: string,"time_label"?: string | null,"title"?: string,"updated_at"?: string,"venue"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"github_repos": {
                   Row: {
                     "created_at": string,"description": string | null,"full_name": string,"headline": string | null,"headline_emphasis": string | null,"id": string,"is_featured": boolean,"is_published": boolean,"sort_order": number,"title": string | null,"updated_at": string

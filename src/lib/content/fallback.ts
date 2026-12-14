@@ -46,6 +46,8 @@ export const fallbackContent: SiteContent = {
       publishedOn: '2026-09-01',
     },
   ],
+  // Added from the dashboard; the seed has none.
+  events: [],
   // Added weekly from the dashboard; the seed has none.
   techNews: null,
   instagramPosts: [],

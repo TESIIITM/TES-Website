@@ -289,15 +289,6 @@
 .event-actions { gap: 12px; margin-top: 26px; }
 .activity-strip { display: block; padding: clamp(24px, 3vw, 36px); border: 1px solid var(--border); border-radius: 22px; }
 .activity-strip > div + div { border: 0; }
-.activity-timeline { position: relative; margin: 22px 0 0; padding: 0 0 0 30px; list-style: none; }
-.activity-timeline::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: 7px; width: 2px; border-radius: 2px; background: var(--border); }
-.activity-timeline li { position: relative; padding-bottom: 24px; }
-.activity-timeline li:last-child { padding-bottom: 0; }
-.activity-timeline li::before { content: ""; position: absolute; top: 6px; left: -29px; width: 14px; height: 14px; border: 2px solid var(--git-purple); border-radius: 50%; background: var(--bg); }
-.activity-date { color: var(--muted); font-size: 13px; }
-.activity-timeline h5 { margin: 4px 0 0; font: 600 22px/1.2 var(--serif); letter-spacing: -.03em; }
-.activity-timeline a:hover { color: var(--git-blue); }
-.activity-timeline p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .instagram-strip { margin-top: clamp(40px, 4vw, 56px); }
 .instagram-strip-head { align-items: center; }
 .instagram-card .instagram-image { overflow: hidden; border-radius: 16px; }

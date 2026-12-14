@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
 import type { StaffRole } from '@/lib/auth';
 import { navCounts } from '@/app/admin/actions';
 
@@ -13,6 +13,7 @@ const items: { href: string; label: string; icon: LucideIcon; reviewers?: true; 
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
+  { href: '/admin/events', label: 'Events', icon: CalendarDays },
   { href: '/admin/stories', label: 'Stories', icon: BookOpen },
   { href: '/admin/news', label: 'Tech news', icon: Newspaper },
   { href: '/admin/instagram', label: 'Instagram', icon: Images },

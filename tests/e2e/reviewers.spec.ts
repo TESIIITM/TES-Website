@@ -12,7 +12,7 @@ test.use({ viewport: { width: 1280, height: 900 } });
 async function signIn(page: Page, login: string, secret: string, landing: RegExp) {
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(login);
-  await page.getByLabel('Password').fill(secret);
+  await page.getByLabel('Password', { exact: true }).fill(secret);
   await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(landing);
 }

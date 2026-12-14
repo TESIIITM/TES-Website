@@ -42,6 +42,19 @@ export type Announcement = {
   publishedOn: string;
 };
 
+/** A society event. Dates are `YYYY-MM-DD`; `endsOn` is set only for events over several days. */
+export type SiteEvent = {
+  id: string;
+  title: string;
+  summary: string;
+  startsOn: string;
+  endsOn: string | null;
+  /** Free text such as "5:30 pm". */
+  time: string | null;
+  venue: string | null;
+  link: Action | null;
+};
+
 export type TechNewsItem = {
   id: string;
   title: string;
@@ -135,6 +148,8 @@ export type SiteContent = {
   domains: Domain[];
   /** Newest first. The first one is featured in the Gather panel. */
   announcements: Announcement[];
+  /** Every published event, latest first. Listed on /events, the next few under Gather. */
+  events: SiteEvent[];
   /** The latest week with published news, or `null` when there is none. */
   techNews: TechNewsIssue | null;
   /** Newest first, shown under Gather. */

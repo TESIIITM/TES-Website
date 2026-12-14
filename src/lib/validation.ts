@@ -120,9 +120,9 @@ export const instagramPostSchema = z.object({
 });
 
 /** Both halves of a call to action, or neither. */
-function requirePair(label: string | null, url: string | null, labelKey: string, urlKey: string, ctx: z.RefinementCtx) {
-  if (label && !url) ctx.addIssue({ code: 'custom', path: [urlKey], message: 'Add a link for this button.' });
-  if (url && !label) ctx.addIssue({ code: 'custom', path: [labelKey], message: 'Add a label for this button.' });
+function requirePair(label: string | null, url: string | null, labelKey: string, urlKey: string, ctx: z.RefinementCtx, thing = 'button') {
+  if (label && !url) ctx.addIssue({ code: 'custom', path: [urlKey], message: `Add a link for this ${thing}.` });
+  if (url && !label) ctx.addIssue({ code: 'custom', path: [labelKey], message: `Add a label for this ${thing}.` });
 }
 
 export const announcementSchema = z
@@ -142,6 +142,23 @@ export const announcementSchema = z
   .superRefine((value, ctx) => {
     requirePair(value.primaryLabel, value.primaryUrl, 'primaryLabel', 'primaryUrl', ctx);
     requirePair(value.secondaryLabel, value.secondaryUrl, 'secondaryLabel', 'secondaryUrl', ctx);
+  });
+
+export const eventSchema = z
+  .object({
+    title: required(120),
+    summary: required(600),
+    startsOn: isoDate,
+    endsOn: z.string().trim().transform((value) => value || null).pipe(isoDate.nullable()),
+    time: optional(40),
+    venue: optional(120),
+    linkLabel: optional(60),
+    linkUrl: optionalHttpsUrl,
+    isPublished: z.boolean(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.endsOn && value.endsOn < value.startsOn) ctx.addIssue({ code: 'custom', path: ['endsOn'], message: 'Pick a day on or after the start.' });
+    requirePair(value.linkLabel, value.linkUrl, 'linkLabel', 'linkUrl', ctx, 'link');
   });
 
 export const settingsSchema = z.object({

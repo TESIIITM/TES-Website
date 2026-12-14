@@ -15,7 +15,7 @@ const save = (page: Page) => page.locator('main').getByRole('button', { name: /^
 async function signIn(page: Page) {
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(email!);
-  await page.getByLabel('Password').fill(password!);
+  await page.getByLabel('Password', { exact: true }).fill(password!);
   await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/admin$/);
 }
@@ -23,7 +23,7 @@ async function signIn(page: Page) {
 test('a wrong password is rejected without saying which part was wrong', async ({ page }) => {
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(email!);
-  await page.getByLabel('Password').fill('not-the-password');
+  await page.getByLabel('Password', { exact: true }).fill('not-the-password');
   await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('.admin-message-error')).toHaveText('That email and password did not match an account.');
   await expect(page.getByLabel('Email')).toHaveValue(email!);
@@ -91,13 +91,42 @@ test('the newest published announcement is featured under Gather', async ({ page
   const site = await browser.newPage();
   await site.goto('/#gather');
   await expect(site.locator('.event-details h3')).toHaveText(/Playwright\s*Night\./);
-  await expect(site.getByRole('link', { name: /Register/ })).toHaveAttribute('href', 'https://example.org/register');
+  await expect(site.getByRole('link', { name: 'Register', exact: true })).toHaveAttribute('href', 'https://example.org/register');
   await site.close();
 
   const row = page.locator('tr', { hasText: 'Playwright Night.' });
   await row.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(row).toHaveCount(0);
+});
+
+test('an event added in the dashboard is listed on the events page and can be removed', async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Writes shared data; run once.');
+  await signIn(page);
+  await page.goto('/admin/events/new');
+  await page.getByLabel('Title').fill('Playwright event');
+  await page.getByLabel('Summary').fill('An end-to-end test event.');
+  await page.getByLabel('Date').fill('2099-03-01');
+  await page.getByLabel('Last day').fill('2099-02-01');
+  await save(page);
+  await expect(page.locator('#endsOn-error')).toHaveText('Pick a day on or after the start.');
+
+  await page.getByLabel('Last day').fill('2099-03-02');
+  await page.getByLabel('Venue').fill('Playwright hall');
+  await save(page);
+  await expect(page.locator('tr', { hasText: 'Playwright event' })).toContainText('Coming up');
+
+  const site = await browser.newPage();
+  await site.goto('/events');
+  const row = site.locator('.ruled-row', { hasText: 'Playwright event' });
+  await expect(row).toContainText('01–02 MAR 2099');
+  await expect(row).toContainText('Playwright hall');
+  await site.close();
+
+  const listed = page.locator('tr', { hasText: 'Playwright event' });
+  await listed.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(listed).toHaveCount(0);
 });
 
 test('a tech news link appears in the latest week on the site', async ({ page, browser }, testInfo) => {

@@ -5,7 +5,7 @@ import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { fallbackContent } from './fallback';
 import { withGitHubData } from './github-data';
 import { withMediumStories } from './medium-data';
-import { toAnnouncement, toContributorsSection, toDomain, toInstagramPost, toMember, toRepository, toSiteLinks, toStory, toTechNewsIssue, toYouTubeVideo } from './mappers';
+import { toAnnouncement, toContributorsSection, toEvent, toDomain, toInstagramPost, toMember, toRepository, toSiteLinks, toStory, toTechNewsIssue, toYouTubeVideo } from './mappers';
 import type { SiteContent, SitePopup } from './types';
 
 /** Instagram posts shown under Gather. */
@@ -39,12 +39,13 @@ function toPopup(row: PopupRow): SitePopup {
 
 async function fetchSiteContent(): Promise<StoredContent> {
   const supabase = createPublicClient();
-  const [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings, hackathon] = await Promise.all([
+  const [settings, members, stories, domains, announcements, events, techNews, instagramPosts, videos, repositories, githubSettings, hackathon] = await Promise.all([
     supabase.from('site_settings').select('*').maybeSingle(),
     supabase.from('members').select('*').eq('is_published', true).order('sort_order').order('name'),
     supabase.from('stories').select('*').eq('is_published', true).order('published_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('domains').select('*').order('sort_order'),
     supabase.from('announcements').select('*').eq('is_published', true).order('published_on', { ascending: false }).order('created_at', { ascending: false }),
+    supabase.from('events').select('*').eq('is_published', true).order('starts_on', { ascending: false }).order('created_at', { ascending: false }),
     // Enough rows for the latest week; older weeks are not shown.
     supabase.from('tech_news').select('*').eq('is_published', true).order('week_of', { ascending: false }).order('sort_order').order('created_at').limit(30),
     supabase.from('instagram_posts').select('*').eq('is_published', true).order('posted_on', { ascending: false }).order('created_at', { ascending: false }).limit(INSTAGRAM_POST_LIMIT),
@@ -57,6 +58,8 @@ async function fetchSiteContent(): Promise<StoredContent> {
 
   const failed = [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings, hackathon].find((result) => result.error);
   if (failed?.error) throw new Error(`Could not load site content: ${failed.error.message}`);
+  // Events are optional: if their table is missing (say, before its migration is applied) the rest of the site still loads.
+  if (events.error) console.error('Events could not be loaded:', events.error.code, events.error.message);
 
   const content: SiteContent = {
     links: settings.data ? toSiteLinks(settings.data) : fallbackContent.links,
@@ -64,6 +67,7 @@ async function fetchSiteContent(): Promise<StoredContent> {
     stories: (stories.data ?? []).map(toStory),
     domains: (domains.data ?? []).map(toDomain),
     announcements: (announcements.data ?? []).map(toAnnouncement),
+    events: events.error ? [] : (events.data ?? []).map(toEvent),
     techNews: toTechNewsIssue(techNews.data ?? []),
     instagramPosts: (instagramPosts.data ?? []).map(toInstagramPost),
     videos: (videos.data ?? []).map(toYouTubeVideo),
@@ -78,7 +82,7 @@ async function fetchSiteContent(): Promise<StoredContent> {
 }
 
 // The key changed with the cached shape, so an entry written by an older deploy is never read.
-const getCachedSiteContent = unstable_cache(fetchSiteContent, ['site-content', 'with-hackathon-switch'], {
+const getCachedSiteContent = unstable_cache(fetchSiteContent, ['site-content', 'with-events'], {
   tags: [SITE_CONTENT_TAG],
   revalidate: 3600,
 });
