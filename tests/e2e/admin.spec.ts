@@ -15,7 +15,7 @@ const save = (page: Page) => page.locator('main').getByRole('button', { name: /^
 async function signIn(page: Page) {
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(email!);
-  await page.getByLabel('Password').fill(password!);
+  await page.getByLabel('Password', { exact: true }).fill(password!);
   await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/admin$/);
 }
@@ -23,7 +23,7 @@ async function signIn(page: Page) {
 test('a wrong password is rejected without saying which part was wrong', async ({ page }) => {
   await page.goto('/admin/login');
   await page.getByLabel('Email').fill(email!);
-  await page.getByLabel('Password').fill('not-the-password');
+  await page.getByLabel('Password', { exact: true }).fill('not-the-password');
   await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('.admin-message-error')).toHaveText('That email and password did not match an account.');
   await expect(page.getByLabel('Email')).toHaveValue(email!);
