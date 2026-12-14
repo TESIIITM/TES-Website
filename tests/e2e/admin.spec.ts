@@ -91,7 +91,7 @@ test('the newest published announcement is featured under Gather', async ({ page
   const site = await browser.newPage();
   await site.goto('/#gather');
   await expect(site.locator('.event-details h3')).toHaveText(/Playwright\s*Night\./);
-  await expect(site.getByRole('link', { name: /Register/ })).toHaveAttribute('href', 'https://example.org/register');
+  await expect(site.getByRole('link', { name: 'Register', exact: true })).toHaveAttribute('href', 'https://example.org/register');
   await site.close();
 
   const row = page.locator('tr', { hasText: 'Playwright Night.' });
