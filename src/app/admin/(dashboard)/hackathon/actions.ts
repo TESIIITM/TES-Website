@@ -103,7 +103,7 @@ function replierName(user: { email?: string; user_metadata?: Record<string, unkn
 }
 
 /**
- * An admin's reply to a question. The asker gets it by email, with their
+ * A staff reply (admin or reviewer) to a question. The asker gets it by email, with their
  * private link for answering back, and can read it on that page too.
  */
 export async function replyToQuestion(id: string, _previous: FormState, formData: FormData): Promise<FormState> {
@@ -116,7 +116,8 @@ export async function replyToQuestion(id: string, _previous: FormState, formData
   const { data: question } = await supabase.from('hackathon_questions').select('id, name, email, subject').eq('id', id).maybeSingle();
   if (!question) return failed('This question no longer exists.', values);
   // The private link's token is not readable by signed-in users; the server reads it for the email.
-  const { data: secret } = (await createServiceClient()?.from('hackathon_questions').select('access_token').eq('id', id).maybeSingle()) ?? { data: null };
+  const { data: secret, error: secretError } = (await createServiceClient()?.from('hackathon_questions').select('access_token').eq('id', id).maybeSingle()) ?? { data: null, error: null };
+  if (secretError) console.error('Hackathon question link lookup failed:', secretError.code, secretError.message);
   if (!secret) return failed('The reply could not be sent right now. Try again in a few minutes.', values);
 
   const { data: message, error } = await supabase.from('hackathon_question_messages')
