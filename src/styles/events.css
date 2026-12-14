@@ -17,3 +17,5 @@
 
 /* site.css lays out every div in .activity-strip as a padded grid row; this one is just the link. */
 .activity-strip > .gather-events-foot { display: block; margin-top: 24px; padding: 0; border: 0; }
+/* The pill's diagonal nudge is made for ↗; these arrows point sideways and stay put. */
+.events-top .pill-button:hover svg, .gather-events-foot .pill-button:hover svg { transform: none; }
