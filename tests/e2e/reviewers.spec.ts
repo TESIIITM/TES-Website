@@ -17,7 +17,7 @@ async function signIn(page: Page, login: string, secret: string, landing: RegExp
   await expect(page).toHaveURL(landing);
 }
 
-test('a team reviewer sees only applications and loses access when removed', async ({ page, browser }, testInfo) => {
+test('a team reviewer sees only applications and the hackathon, and loses access when removed', async ({ page, browser }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Writes shared data; run once.');
   const reviewerEmail = `playwright-reviewer-${Date.now()}@example.test`;
 
@@ -37,10 +37,11 @@ test('a team reviewer sees only applications and loses access when removed', asy
   const reviewer = await (await browser.newContext({ baseURL: testInfo.project.use.baseURL })).newPage();
   try {
     await signIn(reviewer, reviewerEmail, secret, /\/admin\/applications$/);
-    await expect(reviewer.locator('.admin-nav a')).toHaveText(['Applications']);
+    // Reviewers also see Hackathon (teams read-only, and queries) since #106; a count may follow each name.
+    await expect(reviewer.locator('.admin-nav a')).toHaveText([/^Applications/, /^Hackathon/]);
     await expect(reviewer.locator('.admin-page-meta')).toHaveText('All teams · 1st and 2nd year applicants');
     await expect(reviewer.getByRole('link', { name: 'Form & rubric' })).toHaveCount(0);
-    for (const path of ['/admin', '/admin/members', '/admin/team', '/admin/applications/settings']) {
+    for (const path of ['/admin', '/admin/members', '/admin/team', '/admin/applications/settings', '/admin/hackathon/settings']) {
       await reviewer.goto(path);
       await expect(reviewer).toHaveURL(/\/admin\/applications$/);
     }

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The home popup, when it is turned on in hackathon settings, opens a moment after load and blocks
+// the page behind it; close it whenever it shows.
+test.beforeEach(async ({ page }) => {
+  await page.addLocatorHandler(page.locator('.site-popup'), popup => popup.getByRole('button', { name: 'Not now' }).click());
+});
+
 async function selected(page: Page, name: 'Build' | 'Learn' | 'Gather') {
   await expect(page.getByRole('tab', { name: new RegExp(name) })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(`[role="tabpanel"]#panel-${name.toLowerCase()}`)).toBeVisible();

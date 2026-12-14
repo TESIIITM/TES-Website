@@ -154,7 +154,8 @@ test('a tech news link appears in the latest week on the site', async ({ page, b
   const card = site.locator('.news-card', { hasText: 'Playwright digest link' });
   await expect(card).toHaveAttribute('href', 'https://example.org/story');
   await expect(card).toContainText('Example Weekly');
-  await expect(card.locator('img')).toHaveAttribute('src', /news-images/);
+  // The card draws the image twice: a blurred backdrop and the photo itself.
+  await expect(card.locator('img.news-image-photo')).toHaveAttribute('src', /news-images/);
   await site.close();
 
   await row.getByRole('button', { name: 'Delete' }).click();
