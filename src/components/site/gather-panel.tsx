@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, CalendarDays, CircleDot, Megaphone } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, CircleDot, Megaphone } from 'lucide-react';
 import { announcementTitle, formatStoryDate, splitEvents } from '@/lib/format';
 import type { Announcement, InstagramPost, SiteEvent } from '@/lib/content/types';
 import { EventList } from './event-list';
@@ -36,7 +36,7 @@ export function GatherPanel({ announcements, events, today, instagramPosts, inst
         <div className="activity-strip">
           <h4 className="strip-label"><CalendarDays size={15} aria-hidden="true" /> {upcoming.length > 0 ? 'Coming up' : 'Recent events'}</h4>
           <EventList events={(upcoming.length > 0 ? upcoming : past).slice(0, MAX_EVENTS)} headingLevel={5} />
-          <div className="gather-events-foot"><Link className="pill-button" href="/events">All events <ArrowRight size={16} aria-hidden="true" /></Link></div>
+          <div className="gather-events-foot"><Link href="/events">See all events</Link></div>
         </div>
       )}
       {instagramPosts.length > 0 && <InstagramPosts posts={instagramPosts} instagramUrl={instagramUrl} />}

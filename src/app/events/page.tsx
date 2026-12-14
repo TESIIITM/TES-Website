@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { EventList } from '@/components/site/event-list';
 import { getSiteContent } from '@/lib/content/queries';
 import { indiaToday, splitEvents } from '@/lib/format';
@@ -29,18 +28,18 @@ export default async function EventsPage() {
           <Image className="brand-compass" src="/assets/compass.svg" width={43} height={43} alt="" loading="eager" />
           <Image className="brand-wordmark" src="/assets/enigma-wordmark.png" width={116} height={49} alt="" loading="eager" />
         </Link>
-        <Link className="pill-button" href="/#gather"><ArrowLeft size={16} aria-hidden="true" /> Back to the site</Link>
+        <Link className="events-back" href="/#gather">Back to the site</Link>
       </header>
       <main className="events-main">
         <h1>Events</h1>
-        <p className="events-lede">Talks, workshops and contests run by the society. Coming up first, then everything we have run so far.</p>
+        <p className="events-lede">Talks, workshops and contests run by the society.</p>
 
         <section className="events-group" aria-labelledby="events-upcoming">
           <h2 id="events-upcoming">Coming up</h2>
           {upcoming.length > 0 ? <EventList events={upcoming} /> : (
             <p className="events-empty">
               Nothing is scheduled right now. The next event is announced on Instagram first.{' '}
-              <a href={content.links.instagram} target="_blank" rel="noopener noreferrer">Follow TES <ArrowUpRight size={14} aria-hidden="true" /></a>
+              <a href={content.links.instagram} target="_blank" rel="noopener noreferrer">Follow TES on Instagram</a>
             </p>
           )}
         </section>
