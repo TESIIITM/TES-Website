@@ -106,6 +106,8 @@ test('production UI has no runtime errors, broken images, or horizontal overflow
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('response', response => { if (response.status() >= 400 && response.url().startsWith('http://127.0.0.1')) errors.push(`${response.status()} ${response.url()}`); });
+  // The home popup (on while the hackathon is public) opens a moment after load and blocks the page; close it whenever it shows.
+  await page.addLocatorHandler(page.locator('.site-popup'), popup => popup.getByRole('button', { name: 'Not now' }).click());
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Open command menu' }).click();
