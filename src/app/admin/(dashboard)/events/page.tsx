@@ -34,7 +34,7 @@ export default async function EventsPage() {
                   <td><Link href={`/admin/events/${item.id}`}>{item.title}</Link>{item.venue && <small>{item.venue}</small>}</td>
                   <td className="admin-nowrap">{formatEventDates(item.starts_on, item.ends_on)}</td>
                   <td>
-                    <span className="admin-status" data-published={item.is_published && !over}>
+                    <span className="admin-status" data-published={item.is_published}>
                       {!item.is_published ? 'Draft' : over ? 'Past' : 'Coming up'}
                     </span>
                   </td>

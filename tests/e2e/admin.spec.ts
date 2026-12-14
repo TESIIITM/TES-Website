@@ -100,6 +100,37 @@ test('the newest published announcement is featured under Gather', async ({ page
   await expect(row).toHaveCount(0);
 });
 
+test('an event added in the dashboard is listed on the events page and can be removed', async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Writes shared data; run once.');
+  await signIn(page);
+  await page.goto('/admin/events/new');
+  await page.getByLabel('Title').fill('Playwright event');
+  await page.getByLabel('Summary').fill('An end-to-end test event.');
+  await page.getByLabel('Date').fill('2099-03-01');
+  await page.getByLabel('Last day').fill('2099-02-01');
+  await save(page);
+  await expect(page.locator('#endsOn-error')).toHaveText('Pick a day on or after the start.');
+
+  await page.getByLabel('Last day').fill('2099-03-02');
+  await page.getByLabel('Venue').fill('Playwright hall');
+  await save(page);
+  await expect(page.locator('tr', { hasText: 'Playwright event' })).toContainText('Coming up');
+
+  const site = await browser.newPage();
+  await site.goto('/events');
+  const row = site.locator('.ruled-row', { hasText: 'Playwright event' });
+  await expect(row).toContainText(/1–2 Mar 2099/i);
+  await expect(row).toContainText('Playwright hall');
+  await site.goto('/#gather');
+  await expect(site.locator('#panel-gather')).toContainText('Playwright event');
+  await site.close();
+
+  const listed = page.locator('tr', { hasText: 'Playwright event' });
+  await listed.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(listed).toHaveCount(0);
+});
+
 test('a tech news link appears in the latest week on the site', async ({ page, browser }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Writes shared data; run once.');
   await signIn(page);
