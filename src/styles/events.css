@@ -17,4 +17,3 @@
 
 /* site.css lays out every div in .activity-strip as a padded grid row; this one is just the link. */
 .activity-strip > .gather-events-foot { display: block; margin-top: 24px; padding: 0; border: 0; }
-.event-timeline .activity-date { letter-spacing: 0; }

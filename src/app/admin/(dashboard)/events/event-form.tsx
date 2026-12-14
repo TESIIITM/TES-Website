@@ -25,7 +25,7 @@ export function EventForm({ event: item, action }: Props) {
 
       <fieldset className="admin-fieldset">
         <legend>When and where</legend>
-        <TextField name="startsOn" label="Date" type="date" required hint="Events after today are listed as coming up." state={state} defaultValue={item?.starts_on} />
+        <TextField name="startsOn" label="Date" type="date" required hint="Listed as coming up until its last day is over." state={state} defaultValue={item?.starts_on} />
         <TextField name="endsOn" label="Last day" type="date" hint="Optional. Only for events over several days." state={state} defaultValue={item?.ends_on} />
         <TextField name="time" label="Time" maxLength={40} placeholder="5:30 pm" hint="Optional." state={state} defaultValue={item?.time_label} />
         <TextField name="venue" label="Venue" maxLength={120} placeholder="LT 1, or Online" hint="Optional." state={state} defaultValue={item?.venue} />

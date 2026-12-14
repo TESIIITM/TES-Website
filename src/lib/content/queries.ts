@@ -56,8 +56,10 @@ async function fetchSiteContent(): Promise<StoredContent> {
     supabase.from('hackathon_settings').select('is_public, site_button_visible, site_button_label, site_button_detail, popup_visible, popup_title, popup_body, popup_button_label, popup_button_href, starts_on, ends_on, min_team_size, max_team_size, finale_on').maybeSingle(),
   ]);
 
-  const failed = [settings, members, stories, domains, announcements, events, techNews, instagramPosts, videos, repositories, githubSettings, hackathon].find((result) => result.error);
+  const failed = [settings, members, stories, domains, announcements, techNews, instagramPosts, videos, repositories, githubSettings, hackathon].find((result) => result.error);
   if (failed?.error) throw new Error(`Could not load site content: ${failed.error.message}`);
+  // Events are optional: if their table is missing (say, before its migration is applied) the rest of the site still loads.
+  if (events.error) console.error('Events could not be loaded:', events.error.code, events.error.message);
 
   const content: SiteContent = {
     links: settings.data ? toSiteLinks(settings.data) : fallbackContent.links,
@@ -65,7 +67,7 @@ async function fetchSiteContent(): Promise<StoredContent> {
     stories: (stories.data ?? []).map(toStory),
     domains: (domains.data ?? []).map(toDomain),
     announcements: (announcements.data ?? []).map(toAnnouncement),
-    events: (events.data ?? []).map(toEvent),
+    events: events.error ? [] : (events.data ?? []).map(toEvent),
     techNews: toTechNewsIssue(techNews.data ?? []),
     instagramPosts: (instagramPosts.data ?? []).map(toInstagramPost),
     videos: (videos.data ?? []).map(toYouTubeVideo),
