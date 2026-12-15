@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { getMediumPosts } from '@/lib/content/medium-data';
 import { formatDate } from '@/lib/format';
 import { categoryFor, mediumPostId } from '@/lib/medium';
@@ -11,7 +11,7 @@ import { deleteStory, refreshMediumFeed, setMediumPostVisibility } from './actio
 export const metadata: Metadata = { title: 'Stories' };
 
 export default async function StoriesPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const [{ data: stories, error }, { data: settings }] = await Promise.all([
     supabase.from('stories').select('*').order('published_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('site_settings').select('medium_url, hidden_medium_posts').maybeSingle(),

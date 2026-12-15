@@ -9,7 +9,7 @@ import { yearLabel } from '@/lib/recruitment/options';
 import { navCounts, signOut } from '../actions';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  const { user, role, reviewer } = await requireStaff();
+  const { user, role, reviewer, canEditContent } = await requireStaff();
   const counts = await navCounts();
   return (
     <div className="admin-shell">
@@ -17,6 +17,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <Suspense fallback={null}><NavigationProgress /></Suspense>
       <AdminSidebar
         role={role}
+        canEditContent={canEditContent}
         counts={counts}
         brand={(
           <Link className="admin-brand" href={HOME[role]} aria-label={role === 'admin' ? 'Dashboard overview' : 'Applications'}>

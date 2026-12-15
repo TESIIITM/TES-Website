@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
 import { publishChanges } from '@/lib/admin/publish';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import type { TablesInsert } from '@/lib/supabase/database.types';
 import { announcementSchema } from '@/lib/validation';
 
@@ -15,7 +15,7 @@ const FIELDS = [
 const LIST = '/admin/announcements';
 
 export async function saveAnnouncement(id: string | null, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const values = readValues(formData, FIELDS);
   const parsed = announcementSchema.safeParse({ ...values, isPublished: values.isPublished === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
@@ -47,7 +47,7 @@ export async function saveAnnouncement(id: string | null, _previous: FormState, 
 }
 
 export async function deleteAnnouncement(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   await supabase.from('announcements').delete().eq('id', id);
   publishChanges(LIST);
 }

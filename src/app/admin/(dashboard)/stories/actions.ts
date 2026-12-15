@@ -4,7 +4,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
 import { publishChanges } from '@/lib/admin/publish';
-import { requireAdmin, type AdminSession } from '@/lib/auth';
+import { requireContentEditor, type StaffSession } from '@/lib/auth';
 import { MEDIUM_TAG } from '@/lib/content/medium-data';
 import { mediumPostId } from '@/lib/medium';
 import type { TablesInsert } from '@/lib/supabase/database.types';
@@ -15,7 +15,7 @@ const LIST = '/admin/stories';
 const UNIQUE_VIOLATION = '23505';
 
 export async function saveStory(id: string | null, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const values = readValues(formData, FIELDS);
   const parsed = storySchema.safeParse({ ...values, isPublished: values.isPublished === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
@@ -41,7 +41,7 @@ export async function saveStory(id: string | null, _previous: FormState, formDat
 }
 
 export async function deleteStory(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: story } = await supabase.from('stories').delete().eq('id', id).select('url').maybeSingle();
   // Deleting removes the story from the site, so its feed copy stays away too.
   const postId = story && mediumPostId(story.url);
@@ -51,7 +51,7 @@ export async function deleteStory(id: string) {
 
 /** Hides or shows a post that comes only from the Medium feed. */
 export async function setMediumPostVisibility(postId: string, hidden: boolean) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const parsed = mediumPostIdSchema.safeParse(postId);
   if (!parsed.success) return;
   await setMediumPostHidden(supabase, parsed.data, hidden);
@@ -60,17 +60,16 @@ export async function setMediumPostVisibility(postId: string, hidden: boolean) {
 
 /** Reads the Medium feed again instead of waiting up to an hour. */
 export async function refreshMediumFeed() {
-  await requireAdmin();
+  await requireContentEditor();
   updateTag(MEDIUM_TAG);
   revalidatePath(LIST);
 }
 
-async function setMediumPostHidden(supabase: AdminSession['supabase'], postId: string, hidden: boolean) {
-  const { data: settings } = await supabase.from('site_settings').select('hidden_medium_posts').maybeSingle();
-  if (!settings) return;
-  const others = settings.hidden_medium_posts.filter((id) => id !== postId);
-  const next = hidden ? [...others, postId] : others;
-  if (next.length === settings.hidden_medium_posts.length && hidden === settings.hidden_medium_posts.includes(postId)) return;
-  const { error } = await supabase.from('site_settings').update({ hidden_medium_posts: next }).eq('id', true);
-  if (error) console.error('Could not update hidden Medium posts:', error);
+/**
+ * Through a database function: the hidden list sits on site_settings next to the site's links,
+ * which only admins may change, and the function also writes the change to the content log.
+ */
+async function setMediumPostHidden(supabase: StaffSession['supabase'], postId: string, hidden: boolean) {
+  const { error } = await supabase.rpc('set_medium_post_hidden', { post_id: postId, hidden });
+  if (error) console.error('Could not update hidden Medium posts:', error.code, error.message);
 }

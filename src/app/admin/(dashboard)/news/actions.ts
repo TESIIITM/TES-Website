@@ -7,7 +7,7 @@ import { PreviewError, readLinkPreview } from '@/lib/admin/link-preview';
 import { previewImage, storeChosenImage } from '@/lib/admin/preview-image';
 import { publishChanges } from '@/lib/admin/publish';
 import { removeImage } from '@/lib/admin/storage-images';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import type { TablesInsert } from '@/lib/supabase/database.types';
 import { linkSchema, techNewsSchema } from '@/lib/validation';
 
@@ -21,7 +21,7 @@ export type LinkPreview =
 
 /** Reads a link's title, summary, source, and share image for the form to fill in. Nothing is saved. */
 export async function previewLink(link: string): Promise<LinkPreview> {
-  await requireAdmin();
+  await requireContentEditor();
   const url = linkSchema.safeParse(link);
   if (!url.success) return { status: 'error', message: 'Use a full link starting with https://' };
 
@@ -36,7 +36,7 @@ export async function previewLink(link: string): Promise<LinkPreview> {
 }
 
 export async function saveTechNews(id: string | null, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const values = readValues(formData, FIELDS);
   const parsed = techNewsSchema.safeParse({ ...values, isPublished: values.isPublished === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
@@ -75,7 +75,7 @@ export async function saveTechNews(id: string | null, _previous: FormState, form
 }
 
 export async function deleteTechNews(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data } = await supabase.from('tech_news').delete().eq('id', id).select('image_url').single();
   await removeImage(supabase, BUCKET, data?.image_url ?? null);
   publishChanges(LIST);

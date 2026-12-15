@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { saveInstagramPost } from '../actions';
 import { InstagramForm } from '../instagram-form';
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Edit post' };
 
 export default async function EditInstagramPostPage({ params }: PageProps<'/admin/instagram/[id]'>) {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: post } = await supabase.from('instagram_posts').select('*').eq('id', id).maybeSingle();
   if (!post) notFound();
 

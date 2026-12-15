@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { deleteInstagramPost } from './actions';
 
 export const metadata: Metadata = { title: 'Instagram' };
 
 export default async function InstagramPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: posts, error } = await supabase.from('instagram_posts').select('*').order('posted_on', { ascending: false }).order('created_at', { ascending: false });
   if (error) throw error;
 

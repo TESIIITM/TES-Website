@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { youtubeWatchUrl } from '@/lib/youtube';
 import { deleteVideo } from './actions';
@@ -10,7 +10,7 @@ import { deleteVideo } from './actions';
 export const metadata: Metadata = { title: 'Videos' };
 
 export default async function VideosPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: videos, error } = await supabase.from('youtube_videos').select('*').order('published_on', { ascending: false });
   if (error) throw error;
 

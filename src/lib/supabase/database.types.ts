@@ -67,6 +67,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"content_log": {
+                  Row: {
+                    "action": string,"actor_email": string | null,"actor_id": string | null,"actor_name": string | null,"actor_role": string,"created_at": string,"deleted_row": Json | null,"id": number,"item_id": string | null,"item_title": string | null,"section": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_email"?: string | null,"actor_id"?: string | null,"actor_name"?: string | null,"actor_role": string,"created_at"?: string,"deleted_row"?: Json | null,"id"?: never,"item_id"?: string | null,"item_title"?: string | null,"section": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_email"?: string | null,"actor_id"?: string | null,"actor_name"?: string | null,"actor_role"?: string,"created_at"?: string,"deleted_row"?: Json | null,"id"?: never,"item_id"?: string | null,"item_title"?: string | null,"section"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"domains": {
                   Row: {
                     "created_at": string,"detail": string,"id": string,"sort_order": number,"title": string,"updated_at": string
@@ -352,11 +366,20 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_content_editor":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_reviewer":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "register_hackathon_team":
 { Args: { "members": Json,"team": Json }; Returns: string
+                           },
+"set_medium_post_hidden":
+{ Args: { "hidden": boolean,"post_id": string }; Returns: undefined
+                           },
+"staff_display_name":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "unopened_application_count":
 { Args: Record<PropertyKey, never>; Returns: number
