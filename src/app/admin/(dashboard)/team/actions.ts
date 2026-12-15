@@ -17,7 +17,7 @@ const NO_KEY = 'Accounts cannot be created yet. Set SUPABASE_SECRET_KEY on the s
  * hash is stored. The reviewer changes it under Password after signing in.
  */
 export async function addReviewer(_previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdmin({ live: true });
   const values = { ...readValues(formData, ['name', 'email', 'yearOfStudy']), teams: readList(formData, 'teams') };
   const parsed = newReviewerSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
@@ -46,7 +46,7 @@ export async function addReviewer(_previous: FormState, formData: FormData): Pro
 }
 
 export async function saveReviewer(userId: string, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdmin({ live: true });
   const values = { ...readValues(formData, ['name', 'yearOfStudy']), teams: readList(formData, 'teams') };
   const parsed = reviewerSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
@@ -64,7 +64,7 @@ export async function saveReviewer(userId: string, _previous: FormState, formDat
 
 /** Sets a new temporary password, e.g. when a reviewer forgot theirs. */
 export async function resetReviewerPassword(userId: string): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdmin({ live: true });
   const { data: reviewer } = await supabase.from('reviewers').select('email').eq('user_id', userId).maybeSingle();
   if (!reviewer) return failed('This reviewer no longer exists.');
   const service = createServiceClient();
@@ -81,7 +81,7 @@ export async function resetReviewerPassword(userId: string): Promise<FormState> 
 
 /** Deletes the reviewer's account, which also signs them out of the dashboard. Admin accounts are never touched here. */
 export async function removeReviewer(userId: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdmin({ live: true });
   const [{ data: reviewer }, { data: admin }] = await Promise.all([
     supabase.from('reviewers').select('user_id').eq('user_id', userId).maybeSingle(),
     supabase.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),

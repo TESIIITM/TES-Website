@@ -18,7 +18,9 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
   const status = HACKATHON_STATUSES.some((entry) => entry.value === params.status) ? (params.status as HackathonStatus) : null;
   const query = typeof params.q === 'string' ? params.q.trim().slice(0, 80) : '';
 
+  // Reviewers read teams with the server's key, so their session is confirmed as still open first.
   const { supabase, isAdmin } = await requireStaff();
+  if (!isAdmin) await requireStaff({ live: true });
   // Reviewers read teams through the server, limited to these columns; the rows also hold each team's edit link and the admins' notes.
   const reader = isAdmin ? supabase : createServiceClient();
   if (!reader) throw new Error('The hackathon teams cannot be read: the server key is missing.');

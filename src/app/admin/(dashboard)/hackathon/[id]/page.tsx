@@ -28,7 +28,9 @@ const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeSty
 
 export default async function HackathonTeamPage({ params }: PageProps<'/admin/hackathon/[id]'>) {
   const { id } = await params;
+  // Reviewers read teams with the server's key, so their session is confirmed as still open first.
   const { supabase, isAdmin } = await requireStaff();
+  if (!isAdmin) await requireStaff({ live: true });
   // Reviewers read through the server and never get the team's edit link or the admins' notes.
   const reader = isAdmin ? supabase : createServiceClient();
   if (!reader) notFound();

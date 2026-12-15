@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BookOpen, CalendarDays, Compass, FolderGit2, History, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
@@ -28,7 +28,7 @@ const items: { href: string; label: string; icon: LucideIcon; reviewers?: true; 
   { href: '/admin/activity', label: 'Activity', icon: History },
 ];
 
-type Props = { role: StaffRole; canEditContent: boolean; counts: Counts; brand: ReactNode; account: ReactNode };
+type Props = { role: StaffRole; canEditContent: boolean; counts: Promise<Counts>; brand: ReactNode; account: ReactNode };
 
 /**
  * The dashboard's sidebar. On wide screens it is a column of pills. On tablets
@@ -38,9 +38,22 @@ type Props = { role: StaffRole; canEditContent: boolean; counts: Counts; brand: 
  */
 export function AdminSidebar({ role, canEditContent, counts: firstCounts, brand, account }: Props) {
   const pathname = usePathname();
-  // The layout stays put between pages, so the counts refresh after each one; opening an application lowers it.
-  const [counts, setCounts] = useState(firstCounts);
+  // The first counts stream in with the page. The layout stays put between pages, so they refresh
+  // after each later one; opening an application lowers it.
+  const [counts, setCounts] = useState<Counts>({ applications: 0, hackathon: 0 });
+  // The first page's counts come from the layout, so only later pages ask again.
+  const firstPage = useRef(true);
+  // Once a later page has asked for fresh counts, a slow first answer must not overwrite them.
+  const refreshed = useRef(false);
   useEffect(() => {
+    let current = true;
+    // A promise passed from the server arrives as a bare thenable: wrap it to get a real promise.
+    Promise.resolve(firstCounts).then((first) => { if (current && !refreshed.current) setCounts(first); }).catch(() => {});
+    return () => { current = false; };
+  }, [firstCounts]);
+  useEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return; }
+    refreshed.current = true;
     let current = true;
     navCounts().then((next) => { if (current) setCounts(next); }).catch(() => {});
     return () => { current = false; };

@@ -107,7 +107,7 @@ function replierName(user: { email?: string; user_metadata?: Record<string, unkn
  * private link for answering back, and can read it on that page too.
  */
 export async function replyToQuestion(id: string, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase, user, reviewer } = await requireStaff();
+  const { supabase, user, reviewer } = await requireStaff({ live: true });
   const values = readValues(formData, ['body', 'close']);
   const parsed = questionMessageSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);

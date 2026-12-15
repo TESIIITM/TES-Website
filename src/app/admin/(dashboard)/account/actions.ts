@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/auth';
 import { changePasswordSchema } from '@/lib/validation';
 
 export async function changePassword(_previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase, user } = await requireStaff();
+  const { supabase, user } = await requireStaff({ live: true });
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get('currentPassword'),
