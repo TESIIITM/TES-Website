@@ -9,13 +9,15 @@ import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-type Props = { searchParams: Promise<{ denied?: string; link?: string }> };
+type Props = { searchParams: Promise<{ denied?: string; link?: string; expired?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
   const configured = isSupabaseConfigured();
   const session = configured ? await getSession() : null;
-  if (session?.role) redirect(HOME[session.role]);
-  const { denied, link } = await searchParams;
+  const { denied, link, expired } = await searchParams;
+  // After a session was ended elsewhere, its cookie can outlive it until the token expires; stay
+  // here so the person can sign in again instead of being sent back to the page that refused them.
+  if (session?.role && !expired) redirect(HOME[session.role]);
 
   return (
     <main className="admin-login">
@@ -30,6 +32,9 @@ export default async function LoginPage({ searchParams }: Props) {
             <p>For society maintainers and team reviewers. Accounts are added by an admin.</p>
             {(denied || (session && !session.role)) && (
               <p className="admin-message admin-message-error" role="alert">That account does not have access to the dashboard. Ask an admin to add you.</p>
+            )}
+            {expired && (
+              <p className="admin-message admin-message-error" role="alert">You were signed out. Sign in again to continue.</p>
             )}
             {link === 'invalid' && (
               <p className="admin-message admin-message-error" role="alert">That link has expired or was already used. Ask an admin to send you a new one.</p>

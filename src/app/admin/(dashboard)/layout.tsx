@@ -10,7 +10,8 @@ import { navCounts, signOut } from '../actions';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, role, reviewer, canEditContent } = await requireStaff();
-  const counts = await navCounts();
+  // Not awaited: the sidebar and page show at once, and the counts fill in as soon as they arrive.
+  const counts = navCounts();
   return (
     <div className="admin-shell">
       {/* useSearchParams needs a boundary; the line simply waits until the page is interactive. */}

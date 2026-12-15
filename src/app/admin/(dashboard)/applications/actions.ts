@@ -45,14 +45,14 @@ export async function saveReview(id: string, _previous: FormState, formData: For
 
 /** Runs the AI evaluation again, e.g. after it failed or the rubric changed. */
 export async function rerunEvaluation(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdmin({ live: true });
   await supabase.from('applications').update({ ai_status: 'pending', ai_error: null }).eq('id', id);
   after(() => processApplication(id, { checks: true, ai: true }));
   revalidatePath(`${LIST}/${id}`);
 }
 
 export async function resendConfirmation(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdmin({ live: true });
   await supabase.from('applications').update({ email_status: 'pending', email_error: null }).eq('id', id);
   const origin = await siteOrigin();
   after(() => processApplication(id, { email: true, origin }));

@@ -360,6 +360,9 @@ isOneToOne: false
 "can_review_resume":
 { Args: { "path": string }; Returns: boolean
                            },
+"content_image_in_use":
+{ Args: { "bucket": string,"object_name": string }; Returns: boolean
+                           },
 "follow_up_hackathon_question":
 { Args: { "body": string,"token": string }; Returns: boolean
                            },
@@ -380,6 +383,9 @@ isOneToOne: false
                            },
 "staff_display_name":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"staff_role":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "unopened_application_count":
 { Args: Record<PropertyKey, never>; Returns: number
