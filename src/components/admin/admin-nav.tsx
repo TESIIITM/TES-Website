@@ -3,30 +3,32 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, CalendarDays, Compass, FolderGit2, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, Compass, FolderGit2, History, Images, Inbox, KeyRound, LayoutGrid, Link2, Megaphone, Menu, Newspaper, SquarePlay, Trophy, Users, X, type LucideIcon } from 'lucide-react';
 import type { StaffRole } from '@/lib/auth';
 import { navCounts } from '@/app/admin/actions';
 
 type Counts = Awaited<ReturnType<typeof navCounts>>;
 
-const items: { href: string; label: string; icon: LucideIcon; reviewers?: true; count?: keyof Counts }[] = [
+/** `reviewers`: every reviewer sees it. `editors`: technical-team reviewers see it too. Otherwise admins only. */
+const items: { href: string; label: string; icon: LucideIcon; reviewers?: true; editors?: true; count?: keyof Counts }[] = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
   { href: '/admin/members', label: 'Members', icon: Users },
-  { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
-  { href: '/admin/events', label: 'Events', icon: CalendarDays },
-  { href: '/admin/stories', label: 'Stories', icon: BookOpen },
-  { href: '/admin/news', label: 'Tech news', icon: Newspaper },
-  { href: '/admin/instagram', label: 'Instagram', icon: Images },
-  { href: '/admin/videos', label: 'Videos', icon: SquarePlay },
+  { href: '/admin/announcements', label: 'Announcements', icon: Megaphone, editors: true },
+  { href: '/admin/events', label: 'Events', icon: CalendarDays, editors: true },
+  { href: '/admin/stories', label: 'Stories', icon: BookOpen, editors: true },
+  { href: '/admin/news', label: 'Tech news', icon: Newspaper, editors: true },
+  { href: '/admin/instagram', label: 'Instagram', icon: Images, editors: true },
+  { href: '/admin/videos', label: 'Videos', icon: SquarePlay, editors: true },
   { href: '/admin/domains', label: 'Domains', icon: Compass },
   { href: '/admin/github', label: 'GitHub', icon: FolderGit2 },
   { href: '/admin/settings', label: 'Links', icon: Link2 },
   { href: '/admin/applications', label: 'Applications', icon: Inbox, reviewers: true, count: 'applications' },
   { href: '/admin/hackathon', label: 'Hackathon', icon: Trophy, reviewers: true, count: 'hackathon' },
   { href: '/admin/team', label: 'Team access', icon: KeyRound },
+  { href: '/admin/activity', label: 'Activity', icon: History },
 ];
 
-type Props = { role: StaffRole; counts: Counts; brand: ReactNode; account: ReactNode };
+type Props = { role: StaffRole; canEditContent: boolean; counts: Counts; brand: ReactNode; account: ReactNode };
 
 /**
  * The dashboard's sidebar. On wide screens it is a column of pills. On tablets
@@ -34,7 +36,7 @@ type Props = { role: StaffRole; counts: Counts; brand: ReactNode; account: React
  * every page as a grid, so nothing scrolls sideways. Reviewers only see the
  * pages they can use.
  */
-export function AdminSidebar({ role, counts: firstCounts, brand, account }: Props) {
+export function AdminSidebar({ role, canEditContent, counts: firstCounts, brand, account }: Props) {
   const pathname = usePathname();
   // The layout stays put between pages, so the counts refresh after each one; opening an application lowers it.
   const [counts, setCounts] = useState(firstCounts);
@@ -48,7 +50,7 @@ export function AdminSidebar({ role, counts: firstCounts, brand, account }: Prop
   // Close the menu once a link has taken the reviewer somewhere else.
   if (open && openedAt !== pathname) setOpen(false);
 
-  const visible = items.filter((item) => role === 'admin' || item.reviewers);
+  const visible = items.filter((item) => role === 'admin' || item.reviewers || (item.editors && canEditContent));
   const isCurrent = (href: string) => (href === '/admin' ? pathname === href : pathname.startsWith(href));
   const current = visible.find((item) => isCurrent(item.href)) ?? (pathname.startsWith('/admin/account') ? { label: 'Password', icon: KeyRound } : null);
 

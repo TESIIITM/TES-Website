@@ -7,7 +7,7 @@ import { previewImage, storeChosenImage } from '@/lib/admin/preview-image';
 import { publishChanges } from '@/lib/admin/publish';
 import { removeImage } from '@/lib/admin/storage-images';
 import { readYouTubeVideo } from '@/lib/admin/youtube-preview';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import type { TablesInsert } from '@/lib/supabase/database.types';
 import { youtubeLinkSchema, youtubeVideoSchema } from '@/lib/validation';
 import { youtubeThumbnailUrls, youtubeWatchUrl } from '@/lib/youtube';
@@ -23,7 +23,7 @@ export type VideoPreview =
 
 /** Reads a video's title, channel, and thumbnail for the form to fill in. Nothing is saved. */
 export async function previewVideo(link: string): Promise<VideoPreview> {
-  await requireAdmin();
+  await requireContentEditor();
   const videoId = youtubeLinkSchema.safeParse(link);
   if (!videoId.success) return { status: 'error', message: videoId.error.issues[0].message };
 
@@ -42,7 +42,7 @@ export async function previewVideo(link: string): Promise<VideoPreview> {
 }
 
 export async function saveVideo(id: string | null, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const values = readValues(formData, FIELDS);
   const parsed = youtubeVideoSchema.safeParse({ ...values, isPublished: values.isPublished === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
@@ -80,7 +80,7 @@ export async function saveVideo(id: string | null, _previous: FormState, formDat
 }
 
 export async function deleteVideo(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data } = await supabase.from('youtube_videos').delete().eq('id', id).select('thumbnail_url').single();
   await removeImage(supabase, BUCKET, data?.thumbnail_url ?? null);
   publishChanges(LIST);

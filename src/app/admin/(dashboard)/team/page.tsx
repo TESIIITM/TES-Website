@@ -20,7 +20,7 @@ export default async function TeamPage() {
     <>
       <PageHeader
         title="Team access"
-        description="Logins for team members who help review applications. Each reviewer sees only applicants junior to them, and nothing else in the dashboard. They see every applicant in the years below theirs, from all teams, and never batchmates or seniors."
+        description="Logins for team members who help review applications and answer hackathon queries. Each reviewer sees every applicant in the years below theirs, from all teams, and never batchmates or seniors. Reviewers on the technical team can also add, edit and delete events, announcements, stories, tech news, Instagram posts and videos; each change is recorded under Activity."
       />
 
       {!getSupabaseSecretKey() && (

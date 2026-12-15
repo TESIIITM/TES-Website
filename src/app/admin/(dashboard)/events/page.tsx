@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { formatEventDates, indiaToday } from '@/lib/format';
 import { deleteEvent } from './actions';
 
 export const metadata: Metadata = { title: 'Events' };
 
 export default async function EventsPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: events, error } = await supabase.from('events').select('*').order('starts_on', { ascending: false }).order('created_at', { ascending: false });
   if (error) throw error;
   const today = indiaToday();

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { failed, invalid, readValues, type FormState } from '@/lib/admin/form-state';
 import { publishChanges } from '@/lib/admin/publish';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import type { TablesInsert } from '@/lib/supabase/database.types';
 import { eventSchema } from '@/lib/validation';
 
@@ -11,7 +11,7 @@ const FIELDS = ['title', 'summary', 'startsOn', 'endsOn', 'time', 'venue', 'link
 const LIST = '/admin/events';
 
 export async function saveEvent(id: string | null, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const values = readValues(formData, FIELDS);
   const parsed = eventSchema.safeParse({ ...values, isPublished: values.isPublished === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
@@ -42,7 +42,7 @@ export async function saveEvent(id: string | null, _previous: FormState, formDat
 }
 
 export async function deleteEvent(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   await supabase.from('events').delete().eq('id', id);
   publishChanges(LIST);
 }

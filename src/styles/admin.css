@@ -368,3 +368,9 @@ a.admin-stat:hover { border-color: color-mix(in oklch, var(--text), transparent 
 .admin-new { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px; }
 /* Section tabs under a page title, such as the hackathon's Teams, Queries and Settings */
 .admin-tabs { margin: 4px 0 22px; }
+
+/* Paging under a long list, such as the activity log. */
+.admin-pager { margin-top: 18px; }
+
+/* Long emails and titles (a caption with a link) in the Activity log wrap instead of widening the page. */
+.admin-activity-wrap { overflow-wrap: anywhere; }

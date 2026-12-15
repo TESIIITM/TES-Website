@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { weekStart } from '@/lib/format';
 import { saveTechNews } from '../actions';
 import { TechNewsForm } from '../news-form';
@@ -8,7 +8,7 @@ import { TechNewsForm } from '../news-form';
 export const metadata: Metadata = { title: 'Add link' };
 
 export default async function NewTechNewsPage() {
-  await requireAdmin();
+  await requireContentEditor();
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>

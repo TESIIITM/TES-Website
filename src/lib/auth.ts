@@ -7,7 +7,10 @@ import type { Tables } from '@/lib/supabase/database.types';
 
 type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;
 export type Reviewer = Pick<Tables<'reviewers'>, 'name' | 'teams' | 'year_of_study'>;
-/** Admins run the whole dashboard. Reviewers see only junior applications for their teams. */
+/**
+ * Admins run the whole dashboard. Reviewers review junior applications and help with the
+ * hackathon; reviewers on the technical team also edit the site's content.
+ */
 export type StaffRole = 'admin' | 'reviewer';
 
 /** Where each kind of staff lands after signing in. */
@@ -22,6 +25,14 @@ export async function staffRoleOf(supabase: SessionClient, userId: string): Prom
   return reviewer ? { role: 'reviewer', reviewer } : { role: null, reviewer: null };
 }
 
+/** Reviewers on this team edit the site's content alongside admins. Mirrors public.is_content_editor(). */
+export const CONTENT_TEAM = 'technical';
+
+/** Whether this person may add, edit and delete events, announcements, stories, tech news, Instagram posts and videos. */
+export function canEditContent(role: StaffRole | null, reviewer: Reviewer | null): boolean {
+  return role === 'admin' || (role === 'reviewer' && !!reviewer?.teams.includes(CONTENT_TEAM));
+}
+
 /** The signed-in user and what they may do in the dashboard. Deduplicated per request. */
 export const getSession = cache(async () => {
   if (!isSupabaseConfigured()) return null;
@@ -29,7 +40,7 @@ export const getSession = cache(async () => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { role, reviewer } = await staffRoleOf(supabase, user.id);
-  return { supabase, user, role, reviewer, isAdmin: role === 'admin' };
+  return { supabase, user, role, reviewer, isAdmin: role === 'admin', canEditContent: canEditContent(role, reviewer) };
 });
 
 /**
@@ -45,12 +56,22 @@ export async function requireAdmin() {
   return session;
 }
 
-/** For the pages reviewers share with admins: applications and the password page. */
+/** For the pages every reviewer shares with admins: applications, the hackathon, the password page. */
 export async function requireStaff() {
   const session = await getSession();
   if (!session) redirect('/admin/login');
   if (!session.role) redirect('/admin/login?denied=1');
   return { ...session, role: session.role };
+}
+
+/**
+ * For the content pages (events, announcements, stories, tech news, Instagram, videos):
+ * admins and technical-team reviewers. Other reviewers go back to their applications.
+ */
+export async function requireContentEditor() {
+  const session = await requireStaff();
+  if (!session.canEditContent) redirect(HOME[session.role]);
+  return session;
 }
 
 export type AdminSession = Awaited<ReturnType<typeof requireAdmin>>;

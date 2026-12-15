@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { saveEvent } from '../actions';
 import { EventForm } from '../event-form';
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Edit event' };
 
 export default async function EditEventPage({ params }: PageProps<'/admin/events/[id]'>) {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: event } = await supabase.from('events').select('*').eq('id', id).maybeSingle();
   if (!event) notFound();
 

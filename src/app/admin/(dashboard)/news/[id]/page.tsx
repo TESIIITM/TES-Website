@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { saveTechNews } from '../actions';
 import { TechNewsForm } from '../news-form';
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Edit link' };
 
 export default async function EditTechNewsPage({ params }: PageProps<'/admin/news/[id]'>) {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: item } = await supabase.from('tech_news').select('*').eq('id', id).maybeSingle();
   if (!item) notFound();
 

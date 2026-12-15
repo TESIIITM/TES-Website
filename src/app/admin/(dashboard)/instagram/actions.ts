@@ -7,7 +7,7 @@ import { PreviewError, readLinkPreview } from '@/lib/admin/link-preview';
 import { previewImage, storeChosenImage } from '@/lib/admin/preview-image';
 import { publishChanges } from '@/lib/admin/publish';
 import { removeImage } from '@/lib/admin/storage-images';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import type { TablesInsert } from '@/lib/supabase/database.types';
 import { instagramLinkSchema, instagramPostSchema } from '@/lib/validation';
 
@@ -22,7 +22,7 @@ export type InstagramPreview =
 
 /** Reads a post's caption, date, and image for the form to fill in. Nothing is saved. */
 export async function previewInstagramPost(link: string): Promise<InstagramPreview> {
-  await requireAdmin();
+  await requireContentEditor();
   const url = instagramLinkSchema.safeParse(link);
   if (!url.success) return { status: 'error', message: url.error.issues[0].message };
 
@@ -36,7 +36,7 @@ export async function previewInstagramPost(link: string): Promise<InstagramPrevi
 }
 
 export async function saveInstagramPost(id: string | null, _previous: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const values = readValues(formData, FIELDS);
   const parsed = instagramPostSchema.safeParse({ ...values, isPublished: values.isPublished === 'on' });
   if (!parsed.success) return invalid(parsed.error, values);
@@ -73,7 +73,7 @@ export async function saveInstagramPost(id: string | null, _previous: FormState,
 }
 
 export async function deleteInstagramPost(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data } = await supabase.from('instagram_posts').delete().eq('id', id).select('image_url').single();
   await removeImage(supabase, BUCKET, data?.image_url ?? null);
   publishChanges(LIST);

@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { EmptyState, PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { deleteTechNews } from './actions';
 
 export const metadata: Metadata = { title: 'Tech news' };
 
 export default async function TechNewsPage() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: items, error } = await supabase
     .from('tech_news')
     .select('*')

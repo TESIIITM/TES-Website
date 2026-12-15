@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/admin/page-header';
-import { requireAdmin, type AdminSession } from '@/lib/auth';
+import { requireContentEditor, type StaffSession } from '@/lib/auth';
 import { getMediumPosts } from '@/lib/content/medium-data';
 import { storyFromPost } from '@/lib/medium';
 import { saveStory } from '../actions';
@@ -10,7 +10,7 @@ import { StoryForm, type StoryValues } from '../story-form';
 export const metadata: Metadata = { title: 'Add story' };
 
 /** The form filled in from a feed post, when the dashboard links here with `?medium=<id>`. */
-async function fromMedium(supabase: AdminSession['supabase'], postId: unknown): Promise<StoryValues | undefined> {
+async function fromMedium(supabase: StaffSession['supabase'], postId: unknown): Promise<StoryValues | undefined> {
   if (typeof postId !== 'string') return undefined;
   const { data: settings } = await supabase.from('site_settings').select('medium_url').maybeSingle();
   const post = settings && (await getMediumPosts(settings.medium_url)).find((item) => item.id === postId);
@@ -20,7 +20,7 @@ async function fromMedium(supabase: AdminSession['supabase'], postId: unknown): 
 }
 
 export default async function NewStoryPage({ searchParams }: PageProps<'/admin/stories/new'>) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const [categories, draft] = await Promise.all([getStoryCategories(supabase), searchParams.then(({ medium }) => fromMedium(supabase, medium))]);
   return (
     <>

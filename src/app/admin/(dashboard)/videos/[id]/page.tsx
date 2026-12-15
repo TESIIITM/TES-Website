@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/admin/page-header';
-import { requireAdmin } from '@/lib/auth';
+import { requireContentEditor } from '@/lib/auth';
 import { saveVideo } from '../actions';
 import { VideoForm } from '../video-form';
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Edit video' };
 
 export default async function EditVideoPage({ params }: PageProps<'/admin/videos/[id]'>) {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireContentEditor();
   const { data: video } = await supabase.from('youtube_videos').select('*').eq('id', id).maybeSingle();
   if (!video) notFound();
 
