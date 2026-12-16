@@ -48,5 +48,11 @@
     "supabase": "2.120.0",
     "typescript": "5.9.3",
     "vitest": "5.0.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "semver@>=6 <6.3.2": "6.3.2",
+      "semver@>=7 <7.8.6": "^7.8.6"
+    }
   }
 }
