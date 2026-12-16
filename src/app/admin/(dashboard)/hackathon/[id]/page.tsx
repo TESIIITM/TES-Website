@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { PageHeader } from '@/components/admin/page-header';
@@ -34,12 +35,16 @@ export default async function HackathonTeamPage({ params }: PageProps<'/admin/ha
   // Reviewers read through the server and never get the team's edit link or the admins' notes.
   const reader = isAdmin ? supabase : createServiceClient();
   if (!reader) notFound();
-  const { data: found } = await reader
-    .from('hackathon_teams')
-    .select(`id, name, problem_title, problem, idea, idea_slides_path, idea_slides_name, showcase_agreed_at, community_joined_at, status, email_status, email_error, created_at${isAdmin ? ', admin_notes' : ''}, hackathon_members(id, name, roll_number, email, year_of_study, phone, github, position)`)
-    .eq('id', id)
-    .order('position', { referencedTable: 'hackathon_members' })
-    .maybeSingle();
+  const [{ data: found }, { data: settings, error: settingsError }] = await Promise.all([
+    reader
+      .from('hackathon_teams')
+      .select(`id, name, problem_title, problem, idea, idea_slides_path, idea_slides_name, showcase_agreed_at, community_joined_at, status, email_status, email_error, created_at${isAdmin ? ', admin_notes' : ''}, hackathon_members(id, name, roll_number, email, year_of_study, phone, github, position)`)
+      .eq('id', id)
+      .order('position', { referencedTable: 'hackathon_members' })
+      .maybeSingle(),
+    // Registering asks about the TES community only once a link is set.
+    reader.from('hackathon_settings').select('community_url').maybeSingle(),
+  ]);
   if (!found) notFound();
   const team = found as unknown as TeamRow;
   // A short-lived link to the private slides, for staff only.
@@ -96,7 +101,13 @@ export default async function HackathonTeamPage({ params }: PageProps<'/admin/ha
             </div>
             <div className="admin-answer">
               <h3><span>04</span>TES community</h3>
-              <p>{team.community_joined_at ? `Confirmed ${dateTime.format(new Date(team.community_joined_at))} that everyone in the team has joined the TES community.` : 'Not confirmed. The team registered before this was asked.'}</p>
+              <p>{team.community_joined_at
+                ? `Confirmed ${dateTime.format(new Date(team.community_joined_at))} that everyone in the team has joined the TES community.`
+                : settingsError
+                  ? 'Not confirmed.'
+                  : settings?.community_url
+                    ? 'Not confirmed. The team registered before this was asked.'
+                    : <>Not asked. Registering asks for this once the TES community link is set in {isAdmin ? <Link className="admin-link" href="/admin/hackathon/settings">hackathon settings</Link> : 'hackathon settings'}.</>}</p>
             </div>
           </section>
         </div>
