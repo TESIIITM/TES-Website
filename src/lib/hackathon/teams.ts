@@ -25,7 +25,7 @@ export async function loadTeamByToken(token: string) {
   if (!client) return null;
   const { data, error } = await client
     .from('hackathon_teams')
-    .select('id, name, problem_title, problem, idea, idea_slides_name, status, community_joined_at, hackathon_members(name, roll_number, email, year_of_study, phone, github, position)')
+    .select('id, name, problem_title, problem, idea, idea_slides_name, status, community_joined_at, wants_mentor, hackathon_members(name, roll_number, email, year_of_study, phone, github, position)')
     .eq('edit_token', token)
     .order('position', { referencedTable: 'hackathon_members' })
     .maybeSingle();
@@ -48,6 +48,7 @@ export function teamFormValues(team: LoadedTeam): Record<string, string> {
   };
   // A team that has said it joined the community keeps the box ticked.
   if (team.community_joined_at) values.community = 'on';
+  if (team.wants_mentor) values.mentor = 'on';
   team.hackathon_members.forEach((member, index) => {
     values[memberField(index, 'name')] = member.name;
     values[memberField(index, 'rollNumber')] = member.roll_number;
@@ -70,7 +71,7 @@ export async function sendTeamEmails(teamId: string, origin: string, options: { 
   if (!client) return;
   const [team, settings] = await Promise.all([
     client.from('hackathon_teams')
-      .select('name, problem_title, problem, idea_slides_name, edit_token, hackathon_members(name, roll_number, email, year_of_study, position)')
+      .select('name, problem_title, problem, idea_slides_name, wants_mentor, edit_token, hackathon_members(name, roll_number, email, year_of_study, position)')
       .eq('id', teamId)
       .order('position', { referencedTable: 'hackathon_members' })
       .maybeSingle(),
@@ -90,6 +91,7 @@ export async function sendTeamEmails(teamId: string, origin: string, options: { 
     team: team.data.name,
     problem: problemHeadline(team.data, 120),
     slides: team.data.idea_slides_name,
+    mentor: team.data.wants_mentor,
     members: team.data.hackathon_members.map((member) => ({ name: member.name, year: yearLabel(member.year_of_study), roll: member.roll_number, email: member.email })),
     link: `${origin}${teamEditPath(team.data.edit_token)}`,
     closesAt,

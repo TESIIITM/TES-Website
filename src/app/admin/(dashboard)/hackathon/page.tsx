@@ -27,7 +27,7 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
   const [settings, teams] = await Promise.all([
     supabase.from('hackathon_settings').select('is_open, registration_closes_at, min_team_size, max_team_size').maybeSingle(),
     reader.from('hackathon_teams')
-      .select('id, name, problem_title, problem, status, created_at, hackathon_members(name, roll_number, email, year_of_study, position)')
+      .select('id, name, problem_title, problem, status, wants_mentor, created_at, hackathon_members(name, roll_number, email, year_of_study, position)')
       .order('created_at', { ascending: false })
       .order('position', { referencedTable: 'hackathon_members' }),
   ]);
@@ -37,6 +37,8 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
   const counts = Object.fromEntries(HACKATHON_STATUSES.map((entry) => [entry.value, 0])) as Record<HackathonStatus, number>;
   for (const team of teams.data) counts[team.status as HackathonStatus]++;
   const participants = teams.data.reduce((total, team) => total + team.hackathon_members.length, 0);
+  const soloCount = teams.data.filter((team) => team.hackathon_members.length === 1).length;
+  const mentorCount = teams.data.filter((team) => team.wants_mentor).length;
 
   const needle = query.toLowerCase();
   const rows = teams.data
@@ -58,7 +60,7 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
 
       <div className="admin-recruit-bar">
         <span className="admin-status" data-published={open}>{open ? 'Registration open' : 'Registration closed'}</span>
-        <span className="admin-muted">{teams.data.length} {teams.data.length === 1 ? 'team' : 'teams'} · {participants} {participants === 1 ? 'participant' : 'participants'}</span>
+        <span className="admin-muted">{teams.data.length} {teams.data.length === 1 ? 'entry' : 'entries'}{soloCount > 0 && ` (${soloCount} solo)`} · {participants} {participants === 1 ? 'participant' : 'participants'}{mentorCount > 0 && ` · ${mentorCount} ${mentorCount === 1 ? 'wants' : 'want'} a mentor`}</span>
         <Link className="admin-link" href="/hackathon" target="_blank">Open the page ↗</Link>
         <ShareLink path="/hackathon" label="Copy page link" title={HACKATHON_NAME} className="admin-link admin-share" />
         {isAdmin && teams.data.length > 0 && <a className="admin-link" href="/admin/hackathon/export" download>Download CSV</a>}
@@ -92,7 +94,10 @@ export default async function HackathonPage({ searchParams }: PageProps<'/admin/
                   </div>
                   <p className="admin-hack-problem">{problemHeadline(team, 180)}</p>
                   <p className="admin-hack-meta">
-                    {team.hackathon_members.length} members · led by {leader ? `${leader.name}, ${yearLabel(leader.year_of_study)}` : 'unknown'} · {registeredOn.format(new Date(team.created_at))}
+                    {team.hackathon_members.length === 1
+                      ? `Solo · ${leader ? `${leader.name}, ${yearLabel(leader.year_of_study)}` : 'unknown'}`
+                      : `${team.hackathon_members.length} members · led by ${leader ? `${leader.name}, ${yearLabel(leader.year_of_study)}` : 'unknown'}`}
+                    {team.wants_mentor && ' · wants a mentor'} · {registeredOn.format(new Date(team.created_at))}
                   </p>
                 </Link>
               </li>

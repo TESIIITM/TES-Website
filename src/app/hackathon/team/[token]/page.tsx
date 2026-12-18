@@ -14,7 +14,7 @@ import { HackFrame } from '../../topbar';
 
 // A private page: kept out of search engines, and its address is not passed on to other sites.
 export const metadata: Metadata = {
-  title: 'Your team — campus/fix',
+  title: 'Your registration — campus/fix',
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 };
@@ -33,6 +33,7 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
   const open = isRegistrationOpen(settings);
   const closesAt = settings.registration_closes_at ? closingFormat.format(new Date(settings.registration_closes_at)) : null;
   const finale = settings.finale_on ? dayFormat.format(new Date(settings.finale_on)) : null;
+  const solo = team.hackathon_members.length === 1;
   const members = team.hackathon_members.map((member) => ({ name: member.name, year: member.year_of_study, roll: member.roll_number }));
 
   return (
@@ -44,8 +45,8 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
             <h1 id="team-title">{team.name}</h1>
             <p>
               {open
-                ? `Change your team, the problem or the members until registration closes${closesAt ? ` on ${closesAt}` : ''}. Saving checks everything again and emails the team leader.`
-                : `Registration has closed, so the team can no longer be changed here. ${hackathonStatusLabel(team.status)}. For a change now, ask the organisers from the hackathon page.`}
+                ? `${solo ? (settings.max_team_size > 1 ? 'Change your entry or the problem, or bring in teammates,' : 'Change your entry or the problem') : 'Change your team, the problem or the members'} until registration closes${closesAt ? ` on ${closesAt}` : ''}. Saving checks everything again and emails ${solo ? 'you' : 'the team leader'}.`
+                : `Registration has closed, so ${solo ? 'your entry' : 'the team'} can no longer be changed here. ${hackathonStatusLabel(team.status)}. For a change now, ask the organisers from the hackathon page.`}
             </p>
           </header>
           {open ? (
@@ -62,9 +63,9 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
             <div className="hk-register-grid">
               <dl className="hk-review hk-card">
                 <div><dt>Problem</dt><dd>{team.problem_title && <><b>{team.problem_title}</b><br /></>}{team.problem}</dd></div>
-                <div><dt>Idea</dt><dd>{team.idea}</dd></div>
+                <div><dt>Idea</dt><dd>{team.idea || (team.idea_slides_name ? `In the slides: ${team.idea_slides_name}` : '—')}</dd></div>
                 <div>
-                  <dt>Members</dt>
+                  <dt>{solo ? 'You' : 'Members'}</dt>
                   <dd>
                     <ul>
                       {team.hackathon_members.map((member) => (
@@ -73,6 +74,7 @@ export default async function TeamPage({ params }: PageProps<'/hackathon/team/[t
                     </ul>
                   </dd>
                 </div>
+                {team.wants_mentor != null && <div><dt>Mentor</dt><dd>{team.wants_mentor ? 'Yes, please' : 'No'}</dd></div>}
               </dl>
               <div className="hk-pass-wrap"><TeamPass title={settings.title} teamName={team.name} problemTitle={problemHeadline(team)} members={members} finale={finale} registered /></div>
             </div>

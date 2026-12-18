@@ -6,7 +6,7 @@ import { connection } from 'next/server';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ShareLink } from '@/components/share-link';
-import { HACKATHON_NAME, hackathonTimeline, isRegistrationOpen, opensLater, parseJudging, prizeLines, ruleLines, type HackathonSettings } from '@/lib/hackathon/options';
+import { HACKATHON_NAME, describeTeamSize, hackathonTimeline, isRegistrationOpen, opensLater, parseJudging, prizeLines, ruleLines, soloAllowed, type HackathonSettings } from '@/lib/hackathon/options';
 import { loadHackathonSettings } from '@/lib/hackathon/server';
 import { ART, PrizeArt, type ArtKey } from './art';
 import { Countdown } from './countdown';
@@ -16,7 +16,7 @@ import { RegistrationForm } from './registration-form';
 import { HackFrame } from './topbar';
 
 const OG_IMAGE = '/assets/hackathon/og.jpg';
-const description = 'campus/fix, a TES hackathon for IIITM students: find a real problem on our campus, build a solution with your team, and show what you made.';
+const description = 'campus/fix, a TES hackathon for IIITM students: find a real problem on our campus, build a solution on your own or with a team, and show what you made.';
 
 export async function generateMetadata(): Promise<Metadata> {
   let name = HACKATHON_NAME;
@@ -54,6 +54,14 @@ function Actions() {
       <Link className="join-back" href="/"><ArrowLeft size={16} /> Back to the site</Link>
     </>
   );
+}
+
+/** Who can take part, for the About section. */
+function teamSizeLine(min: number, max: number) {
+  const intro = 'Students of ABV-IIITM Gwalior, any year, UG or PG, take part';
+  if (min === max) return min === 1 ? `${intro} on their own.` : `${intro} in teams of ${min}. Mixed-year and mixed-branch teams are welcome.`;
+  if (min === 1) return `${intro} on their own or in teams of up to ${max}. Mixed-year and mixed-branch teams are welcome.`;
+  return `${intro} in teams of ${min} to ${max}. Mixed-year and mixed-branch teams are welcome.`;
 }
 
 /** A reading section: its title and drawing on the left, the content on the right. */
@@ -103,9 +111,12 @@ export default async function HackathonPage() {
   const judging = parseJudging(settings.judging);
   const criteria = 'criteria' in judging ? judging.criteria : [];
   const finale = settings.finale_on ? dayFormat.format(new Date(settings.finale_on)) : null;
-  const teamSize = settings.min_team_size === settings.max_team_size ? `${settings.min_team_size}` : `${settings.min_team_size} to ${settings.max_team_size}`;
+  const solo = soloAllowed(settings.min_team_size);
+  // Solo is the only way in: no talk of teams at all.
+  const onlySolo = solo && settings.max_team_size <= 1;
+  const howToEnter = onlySolo ? 'on your own' : solo ? 'on your own or with a team' : 'with your team';
   const facts = [
-    { label: 'Who', value: `Teams of ${teamSize}` },
+    { label: 'Who', value: describeTeamSize(settings.min_team_size, settings.max_team_size) },
     { label: 'Where', value: settings.schedule.replace(/\.$/, '') },
     { label: 'Judged by', value: 'A panel of professors' },
   ];
@@ -119,9 +130,9 @@ export default async function HackathonPage() {
         <section className="hk-hero" aria-labelledby="hk-title">
           <div className="hk-hero-copy">
             <h1 id="hk-title">{settings.title}</h1>
-            <p className="hk-lead">{settings.tagline} Build it with your team over the winter vacation, and show it to a panel of professors in January.</p>
+            <p className="hk-lead">{settings.tagline} Build it {howToEnter} over the winter vacation, and show it to a panel of professors in January.</p>
             <div className="hk-hero-actions">
-              {open && <a className="hk-button hk-button-go" href="#register">Register your team <ArrowRight size={17} aria-hidden="true" /></a>}
+              {open && <a className="hk-button hk-button-go" href="#register">{solo ? 'Register now' : 'Register your team'} <ArrowRight size={17} aria-hidden="true" /></a>}
               <a className="hk-button hk-button-quiet" href="#rules">Read the rules</a>
             </div>
           </div>
@@ -158,8 +169,10 @@ export default async function HackathonPage() {
 
         <section className="hk-register" id="register" aria-labelledby="register-title">
           <header className="hk-register-head">
-            <h2 id="register-title">{open ? 'Register your team' : opensOn ? `Registration opens ${opensOn}` : 'Registration opens soon'}</h2>
-            <p>{open ? 'Three short steps. The team leader registers everyone, and your team pass fills in as you go.' : opensOn ? 'The form appears here when registration opens. Until then, find your teammates and a problem on campus worth solving.' : 'We will open registration here once the dates are set. Start talking to your teammates and look for a problem on campus worth solving.'}</p>
+            <h2 id="register-title">{open ? (solo ? 'Register' : 'Register your team') : opensOn ? `Registration opens ${opensOn}` : 'Registration opens soon'}</h2>
+            <p>{open
+              ? onlySolo ? 'Three short steps, and your pass fills in as you go.' : solo ? 'Three short steps, on your own or as a team. In a team, the leader registers everyone. Your pass fills in as you go.' : 'Three short steps. The team leader registers everyone, and your team pass fills in as you go.'
+              : `${opensOn ? 'The form appears here when registration opens. Until then,' : 'We will open registration here once the dates are set. Until then,'} ${onlySolo ? 'pick a problem on campus worth solving.' : solo ? 'pick a problem on campus worth solving, and teammates if you want them.' : 'find your teammates and a problem on campus worth solving.'}`}</p>
           </header>
           {open && <RegistrationForm title={settings.title} minTeamSize={settings.min_team_size} maxTeamSize={settings.max_team_size} finale={finale} communityUrl={settings.community_url} action={registerTeam} />}
         </section>
@@ -168,7 +181,7 @@ export default async function HackathonPage() {
           <Chapter id="about" art="about" title="About" lead="Why we are running it, and what you can win.">
             <div className="hk-prose">
               {settings.about.split(/\n{2,}/).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              <p>Students of ABV-IIITM Gwalior, any year, UG or PG, take part in teams of <span className="hack-nowrap">{teamSize}</span>. Mixed-year and mixed-branch teams are welcome.</p>
+              <p>{teamSizeLine(settings.min_team_size, settings.max_team_size)}</p>
             </div>
             <ul className="hk-prizes">
               {prizeLines(settings.prizes).map((prize, index) => (
@@ -180,14 +193,14 @@ export default async function HackathonPage() {
             </ul>
           </Chapter>
 
-          <Chapter id="rules" art="rules" title="Rules" lead="Short, and the same for every team.">
+          <Chapter id="rules" art="rules" title="Rules" lead={onlySolo ? 'Short, and the same for everyone.' : solo ? 'Short, and the same for everyone, solo or in a team.' : 'Short, and the same for every team.'}>
             <ol className="hk-rules">
               {ruleLines(settings.rules).map((rule) => <li key={rule}>{rule}</li>)}
             </ol>
           </Chapter>
 
           {criteria.length > 0 && (
-            <Chapter id="judging" art="judging" title="Judging" lead="TES shortlists teams from their problem and idea. In the finale, each team has 7 minutes to demo, then 5 minutes of questions from the professors.">
+            <Chapter id="judging" art="judging" title="Judging" lead={solo ? `TES draws up the shortlist from each problem and idea. In the finale, each ${onlySolo ? 'entrant' : 'entry, solo or team,'} has 7 minutes to demo, then 5 minutes of questions from the professors.` : 'TES shortlists teams from their problem and idea. In the finale, each team has 7 minutes to demo, then 5 minutes of questions from the professors.'}>
               <div className="hk-scorebar" role="img" aria-label={criteria.map((criterion) => `${criterion.name} ${criterion.weight}%`).join(', ')}>
                 {criteria.map((criterion, index) => <span key={criterion.name} style={{ flexGrow: criterion.weight, background: SHADES.at(index % SHADES.length) }} />)}
               </div>

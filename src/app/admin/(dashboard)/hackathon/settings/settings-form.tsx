@@ -49,7 +49,7 @@ export function HackathonSettingsForm({ settings }: { settings: HackathonSetting
       <fieldset className="admin-fieldset">
         <legend>When and who</legend>
         <TextField name="schedule" label="Where and when" maxLength={200} required className="admin-field-wide" hint="Shown at the top, e.g. Online build in the winter vacation, finale on campus in January." state={state} defaultValue={settings.schedule} />
-        <TextField name="minTeamSize" label="Smallest team" type="number" inputMode="numeric" min={1} max={6} required state={state} defaultValue={settings.min_team_size} />
+        <TextField name="minTeamSize" label="Smallest team" type="number" inputMode="numeric" min={1} max={6} required hint="1 lets students take part on their own. Raising it while registration is open makes solo entries add members before they can save a change." state={state} defaultValue={settings.min_team_size} />
         <TextField name="maxTeamSize" label="Largest team" type="number" inputMode="numeric" min={1} max={6} required state={state} defaultValue={settings.max_team_size} />
         <TextField name="communityUrl" label="TES community link" type="url" maxLength={300} className="admin-field-wide" hint="The invite link to the TES community, where further updates are shared. When set, registering asks each team to confirm it has joined, with this link beside the box. Leave empty to not ask." state={state} defaultValue={settings.community_url ?? ''} />
       </fieldset>

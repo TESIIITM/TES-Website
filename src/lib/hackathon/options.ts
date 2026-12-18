@@ -111,16 +111,16 @@ export function hackathonTimeline(
 ): Milestone[] {
   const steps: (Omit<Milestone, 'state' | 'live'> & { from?: Date; until: Date })[] = [];
   if (settings.registration_opens_at) {
-    steps.push({ key: 'opens', title: 'Registration opens', when: dayTimeFormat.format(new Date(settings.registration_opens_at)), detail: 'Register your team on this page.', until: new Date(settings.registration_opens_at) });
+    steps.push({ key: 'opens', title: 'Registration opens', when: dayTimeFormat.format(new Date(settings.registration_opens_at)), detail: 'Register on this page.', until: new Date(settings.registration_opens_at) });
   }
   if (settings.registration_closes_at) {
-    steps.push({ key: 'registration', title: 'Registration closes', when: dayTimeFormat.format(new Date(settings.registration_closes_at)), detail: 'Team changes are allowed until then.', until: new Date(settings.registration_closes_at) });
+    steps.push({ key: 'registration', title: 'Registration closes', when: dayTimeFormat.format(new Date(settings.registration_closes_at)), detail: 'Changes to a registration are allowed until then.', until: new Date(settings.registration_closes_at) });
   }
   if (settings.shortlist_on) {
-    steps.push({ key: 'shortlist', title: 'Shortlist announced', when: dayFormat.format(new Date(settings.shortlist_on)), detail: 'Shortlisted teams hear by email and phone.', from: startOfDay(settings.shortlist_on), until: endOfDay(settings.shortlist_on) });
+    steps.push({ key: 'shortlist', title: 'Shortlist announced', when: dayFormat.format(new Date(settings.shortlist_on)), detail: 'Everyone shortlisted hears by email and phone.', from: startOfDay(settings.shortlist_on), until: endOfDay(settings.shortlist_on) });
   }
   if (settings.starts_on && settings.ends_on) {
-    steps.push({ key: 'build', title: 'Build, online', when: `${dayFormat.format(new Date(settings.starts_on))} to ${dayFormat.format(new Date(settings.ends_on))}`, detail: 'Shortlisted teams build from wherever they are.', from: startOfDay(settings.starts_on), until: endOfDay(settings.ends_on) });
+    steps.push({ key: 'build', title: 'Build, online', when: `${dayFormat.format(new Date(settings.starts_on))} to ${dayFormat.format(new Date(settings.ends_on))}`, detail: 'Everyone shortlisted builds from wherever they are.', from: startOfDay(settings.starts_on), until: endOfDay(settings.ends_on) });
   }
   if (settings.submission_due_at) {
     steps.push({ key: 'submission', title: 'Submissions due', when: dayTimeFormat.format(new Date(settings.submission_due_at)), detail: 'Repository, README and a demo video. Late work is not judged.', until: new Date(settings.submission_due_at) });
@@ -168,8 +168,13 @@ export const QUESTIONS_PER_DAY = 5;
 /** The secret in a question's private link: 32 random bytes, base64url. */
 export const QUESTION_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
-/** "2 to 4 members", or "Teams of 3" when both ends match. */
+/** "Teams of 2 to 4", "Solo or teams of up to 4", or "Teams of 3" when both ends match. */
 export function describeTeamSize(min: number, max: number): string {
   if (min === max) return min === 1 ? 'Solo entries' : `Teams of ${min}`;
-  return `${min === 1 ? 'Solo or teams' : 'Teams of'} ${min === 1 ? `up to ${max}` : `${min} to ${max}`}`;
+  return min === 1 ? `Solo or teams of up to ${max}` : `Teams of ${min} to ${max}`;
+}
+
+/** Whether one person can take part on their own, from the smallest team size. */
+export function soloAllowed(minTeamSize: number): boolean {
+  return minTeamSize <= 1;
 }
