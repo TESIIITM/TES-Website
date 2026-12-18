@@ -19,7 +19,7 @@ type Props = {
   minTeamSize: number;
   maxTeamSize: number;
   finale: string | null;
-  /** The TES community invite. When set, the team confirms it has joined before registering. */
+  /** The TES community invite. When set, the team (or solo entrant) confirms it has joined before registering. */
   communityUrl?: string | null;
   /** The server action that saves the form: a new registration, or an edit bound to the team's link. */
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
@@ -29,9 +29,10 @@ type Props = {
 
 const DRAFT_KEY = 'tes-hackathon-draft';
 const STEPS = ['Team', 'Members', 'Review'] as const;
-const TEAM_FIELDS = ['teamName', 'problemTitle', 'problem', 'idea', 'ideaSlides', 'ideaSlidesPath', 'ideaSlidesName'];
+const SOLO_STEPS = ['Entry', 'You', 'Review'] as const;
+const TEAM_FIELDS = ['memberCount', 'teamName', 'problemTitle', 'problem', 'idea', 'ideaSlides', 'ideaSlidesPath', 'ideaSlidesName'];
 
-type Snapshot = { teamName: string; problemTitle: string; problem: string; idea: string; slides: string; phone: string; members: (PassMember & { email: string; github: string })[] };
+type Snapshot = { teamName: string; problemTitle: string; problem: string; idea: string; slides: string; phone: string; mentor: boolean; members: (PassMember & { email: string; github: string })[] };
 
 /** What the form holds now, or what the server sent back before the form exists. */
 function read(form: HTMLFormElement | null, count: number, state: FormState): Snapshot {
@@ -44,6 +45,7 @@ function read(form: HTMLFormElement | null, count: number, state: FormState): Sn
     idea: get('idea'),
     slides: get('ideaSlidesName'),
     phone: get('leaderPhone'),
+    mentor: get('mentor') === 'on',
     members: Array.from({ length: count }, (_, index) => ({
       name: get(memberField(index, 'name')),
       year: get(memberField(index, 'yearOfStudy')),
@@ -61,7 +63,7 @@ function stepErrors(step: number, snapshot: Snapshot, checks: Checks): FieldErro
   const errors: FieldErrors = {};
   const add = (name: string, message: string) => { errors[name] = [message]; };
   if (step === 0) {
-    if (snapshot.teamName.length < 2) add('teamName', 'Give your team a name of at least 2 characters.');
+    if (snapshot.teamName.length < 2) add('teamName', snapshot.members.length === 1 ? 'Give your entry a name of at least 2 characters.' : 'Give your team a name of at least 2 characters.');
     if (snapshot.problemTitle.length < 3) add('problemTitle', 'Give the problem a short title.');
     if (!snapshot.problem) add('problem', 'Describe the problem on campus.');
     if (!snapshot.idea && !snapshot.slides && !checks.savedSlides) add('idea', 'Describe your idea in a few lines, or upload slides.');
@@ -86,15 +88,15 @@ function stepErrors(step: number, snapshot: Snapshot, checks: Checks): FieldErro
 function stepOf(errors: FieldErrors | undefined): number {
   const keys = Object.keys(errors ?? {});
   if (keys.some((key) => TEAM_FIELDS.includes(key))) return 0;
-  if (keys.some((key) => key.startsWith('member') || key === 'leaderPhone')) return 1;
+  if (keys.some((key) => key.startsWith('member') || key === 'leaderPhone' || key === 'mentor')) return 1;
   return keys.length ? 2 : 0;
 }
 
-function Submit({ edit }: { edit: boolean }) {
+function Submit({ edit, solo }: { edit: boolean; solo: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button className="hk-button hk-button-go" type="submit" disabled={pending} aria-disabled={pending}>
-      {pending ? (edit ? 'Saving…' : 'Registering…') : <>{edit ? 'Save the changes' : 'Register the team'} <Check size={17} aria-hidden="true" /></>}
+      {pending ? (edit ? 'Saving…' : 'Registering…') : <>{edit ? 'Save the changes' : solo ? 'Register' : 'Register the team'} <Check size={17} aria-hidden="true" /></>}
     </button>
   );
 }
@@ -122,14 +124,14 @@ function EditLink({ path }: { path: string }) {
   );
 }
 
-function MemberFields({ index, state }: { index: number; state: FormState }) {
+function MemberFields({ index, state, solo }: { index: number; state: FormState; solo: boolean }) {
   const isLeader = index === 0;
   return (
     <fieldset className="hk-member">
       <legend>
-        <span className="hk-member-no" aria-hidden="true">{index + 1}</span>
-        {isLeader ? 'Team leader' : `Member ${index + 1}`}
-        {isLeader && <span className="hk-member-note">registers the team</span>}
+        {!solo && <span className="hk-member-no" aria-hidden="true">{index + 1}</span>}
+        {solo ? 'Your details' : isLeader ? 'Team leader' : `Member ${index + 1}`}
+        {isLeader && !solo && <span className="hk-member-note">registers the team</span>}
       </legend>
       <div className="join-grid">
         <Field name={memberField(index, 'name')} label="Full name" state={state}>
@@ -150,7 +152,7 @@ function MemberFields({ index, state }: { index: number; state: FormState }) {
           )}
         </Field>
         {isLeader && (
-          <Field name="leaderPhone" label="Phone" state={state} hint="Only the organisers see it, to reach the team.">
+          <Field name="leaderPhone" label="Phone" state={state} hint={solo ? 'Only the organisers see it, to reach you.' : 'Only the organisers see it, to reach the team.'}>
             {(props) => <input {...props} type="tel" inputMode="tel" placeholder="98765 43210" autoComplete="tel" maxLength={20} required />}
           </Field>
         )}
@@ -177,6 +179,9 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
   const sent = Number(state.values?.memberCount);
   const fromState = Number.isInteger(sent) && sizes.includes(sent) ? sent : minTeamSize;
   const [count, setCount] = useState(fromState);
+  // One person on their own: the form speaks to them rather than to a team.
+  const solo = count === 1;
+  const steps = solo ? SOLO_STEPS : STEPS;
   const [step, setStep] = useState(0);
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const [snapshot, setSnapshot] = useState(() => read(null, fromState, state));
@@ -254,10 +259,12 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
       <div className="hk-register-grid">
         <section className="hk-done" role="status">
           <span className="join-done-mark"><Check size={28} /></span>
-          <h3>{state.message ? `${state.message} is registered.` : 'Your team is registered.'}</h3>
-          <p>We have emailed your team leader a confirmation, and told each member they are on the team. Until registration closes, the team can be changed from this private link, which is in the email too:</p>
+          <h3>{state.message ? `${state.message} is registered.` : solo ? 'You are registered.' : 'Your team is registered.'}</h3>
+          <p>{solo
+            ? 'We have emailed you a confirmation. Until registration closes, you can change your entry from this private link, which is in the email too:'
+            : 'We have emailed your team leader a confirmation, and told each member they are on the team. Until registration closes, the team can be changed from this private link, which is in the email too:'}</p>
           {state.secret && <EditLink path={state.secret} />}
-          <p className="hk-done-note">Keep the link to yourself: anyone with it can change the registration. Shortlisted teams hear by email and phone.</p>
+          <p className="hk-done-note">Keep the link to yourself: anyone with it can change the registration. {solo ? 'If you are shortlisted, you hear by email and phone.' : 'Shortlisted teams hear by email and phone.'}</p>
           {communityUrl && <p className="hk-done-note">All further updates are shared in the TES community groups. Not in yet? <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">Join the TES community</a>.</p>}
         </section>
         <div className="hk-pass-wrap">{pass}</div>
@@ -269,7 +276,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
     <div className="hk-register-grid" ref={topRef}>
       <div className="hk-wizard">
         <ol className="hk-steps" aria-label="Registration steps">
-          {STEPS.map((label, index) => (
+          {steps.map((label, index) => (
             <li key={label} data-state={index < step ? 'done' : index === step ? 'now' : 'next'} aria-current={index === step ? 'step' : undefined}>
               <button type="button" onClick={() => go(index)} disabled={index > step}>
                 <span className="hk-step-mark" aria-hidden="true">{index < step ? <Check size={14} strokeWidth={2.4} /> : index + 1}</span>
@@ -282,48 +289,53 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
         {/* Remounted after each attempt, so the fields show what was sent. */}
         <form key={JSON.stringify(state.values ?? null)} ref={formRef} className="hk-form" action={formAction} onInput={refresh} onChange={refresh} onKeyDown={onKeyDown} onSubmit={onSubmit} noValidate>
           {state.status === 'error' && state.message && <p className="join-message" role="alert">{state.message}</p>}
-          {state.status === 'saved' && edit && <p className="hack-sent" role="status">Changes saved. We have emailed the team leader the team as it now stands.</p>}
+          {state.status === 'saved' && edit && <p className="hack-sent" role="status">{solo ? 'Changes saved. We have emailed you your entry as it now stands.' : 'Changes saved. We have emailed the team leader the team as it now stands.'}</p>}
           <div className="join-trap" aria-hidden="true">
             <label htmlFor="website">Website</label>
             <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
           </div>
 
           <fieldset className="hk-step" hidden={step !== 0}>
-            <legend className="hk-step-title">Your team and the problem you will solve</legend>
-            <Field name="teamName" label="Team name" state={shown} wide>
-              {(props) => <input {...props} type="text" maxLength={60} required />}
-            </Field>
-            <Field name="problemTitle" label="Problem statement title" state={shown} wide hint="A short name for the problem, shown on your team pass and to the organisers, e.g. Mess menu only on paper.">
-              {(props) => <input {...props} type="text" maxLength={PROBLEM_TITLE_MAX} required />}
-            </Field>
-            <Field name="problem" label="The campus problem" state={shown} wide hint="What is not working on campus today, who it affects, and how often.">
-              {(props) => <CountedText {...props} rows={4} max={PROBLEM_MAX} />}
-            </Field>
-            <Field name="idea" label="Your idea" state={shown} wide hint="How you plan to solve the problem and what you might build. The organisers read it to shortlist teams, and it can change while you build. With slides below, a line or two is enough.">
-              {(props) => <CountedText {...props} rows={4} max={IDEA_MAX} required={false} />}
-            </Field>
-            <Field name="ideaSlides" label="Slides" state={shown} wide optional hint="A short deck on the idea, if you have one: PDF or PowerPoint, up to 10 MB.">
-              {(props) => <SlidesUpload defaultPath={state.values?.ideaSlidesPath ?? ''} defaultName={state.values?.ideaSlidesName ?? ''} saved={savedSlides} describedBy={props['aria-describedby']} onChange={refresh} />}
-            </Field>
-            <div className="hk-step-nav"><span /><button className="hk-button" type="button" onClick={() => go(1)}>Next: members <ArrowRight size={17} aria-hidden="true" /></button></div>
-          </fieldset>
-
-          <fieldset className="hk-step" hidden={step !== 1}>
-            <legend className="hk-step-title">Who is in the team</legend>
+            <legend className="hk-step-title">{solo ? 'You and the problem you will solve' : 'Your team and the problem you will solve'}</legend>
             <div className="join-question join-question-wide" data-invalid={shown.fieldErrors?.memberCount ? '' : undefined}>
-              <div className="join-question-head" id="memberCount-label"><span className="join-label">How many people are in your team?</span></div>
-              <p className="join-hint" id="memberCount-hint">All IIITM students with their @{IIITM_EMAIL_DOMAIN} email. Each student can be on one team only.</p>
+              <div className="join-question-head" id="memberCount-label"><span className="join-label">{!sizes.includes(1) ? 'How many people are in your team?' : sizes.length > 1 ? 'Taking part on your own, or as a team?' : 'Entries are solo'}</span></div>
+              <p className="join-hint" id="memberCount-hint">All IIITM students with their @{IIITM_EMAIL_DOMAIN} email. {!sizes.includes(1) ? 'Each student can be on one team only.' : sizes.length > 1 ? 'Each student can take part once, on their own or in one team.' : 'Each student takes part once, on their own.'}</p>
               <div className="join-choices hk-sizes" role="radiogroup" aria-labelledby="memberCount-label" aria-describedby="memberCount-hint">
                 {sizes.map((size) => (
                   <label key={size} className="join-choice">
                     <input type="radio" name="memberCount" value={size} checked={count === size} onChange={() => setCount(size)} />
-                    <span><b>{size} people</b><PeopleGlyph count={size} /></span>
+                    <span><b>{size === 1 ? 'Just me' : `${size} people`}</b><PeopleGlyph count={size} /></span>
                   </label>
                 ))}
               </div>
               {shown.fieldErrors?.memberCount && <p className="join-error">{shown.fieldErrors.memberCount[0]}</p>}
             </div>
-            {Array.from({ length: count }, (_, index) => <MemberFields key={index} index={index} state={shown} />)}
+            <Field name="teamName" label={solo ? 'Entry name' : 'Team name'} state={shown} wide hint={solo ? 'A name for your entry, shown on your pass. Your own name works too.' : undefined}>
+              {(props) => <input {...props} type="text" maxLength={60} required />}
+            </Field>
+            <Field name="problemTitle" label="Problem statement title" state={shown} wide hint="A short name for the problem, shown on your pass and to the organisers, e.g. Mess menu only on paper.">
+              {(props) => <input {...props} type="text" maxLength={PROBLEM_TITLE_MAX} required />}
+            </Field>
+            <Field name="problem" label="The campus problem" state={shown} wide hint="What is not working on campus today, who it affects, and how often.">
+              {(props) => <CountedText {...props} rows={4} max={PROBLEM_MAX} />}
+            </Field>
+            <Field name="idea" label="Your idea" state={shown} wide hint="How you plan to solve the problem and what you might build. The organisers read it to draw up the shortlist, and it can change while you build. With slides below, a line or two is enough.">
+              {(props) => <CountedText {...props} rows={4} max={IDEA_MAX} required={false} />}
+            </Field>
+            <Field name="ideaSlides" label="Slides" state={shown} wide optional hint="A short deck on the idea, if you have one: PDF or PowerPoint, up to 10 MB.">
+              {(props) => <SlidesUpload defaultPath={state.values?.ideaSlidesPath ?? ''} defaultName={state.values?.ideaSlidesName ?? ''} saved={savedSlides} describedBy={props['aria-describedby']} onChange={refresh} />}
+            </Field>
+            <div className="hk-step-nav"><span /><button className="hk-button" type="button" onClick={() => go(1)}>{solo ? 'Next: your details' : 'Next: members'} <ArrowRight size={17} aria-hidden="true" /></button></div>
+          </fieldset>
+
+          <fieldset className="hk-step" hidden={step !== 1}>
+            <legend className="hk-step-title">{solo ? 'About you' : 'Who is in the team'}</legend>
+            {Array.from({ length: count }, (_, index) => <MemberFields key={index} index={index} state={shown} solo={solo} />)}
+            <div className="join-consent">
+              <input id="mentor" name="mentor" type="checkbox" defaultChecked={state.values?.mentor === 'on'} aria-describedby="mentor-hint" />
+              <label htmlFor="mentor">{solo ? 'I would like a mentor' : 'We would like a mentor'}</label>
+              <p className="join-hint" id="mentor-hint">Optional. A TES mentor can help with the idea and the build along the way.</p>
+            </div>
             <div className="hk-step-nav">
               <button className="hk-button hk-button-quiet" type="button" onClick={() => go(0)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>
               <button className="hk-button" type="button" onClick={() => go(2)}>Next: review <ArrowRight size={17} aria-hidden="true" /></button>
@@ -333,12 +345,12 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
           <fieldset className="hk-step" hidden={step !== 2}>
             <legend className="hk-step-title">Check it, sign it, send it</legend>
             <dl className="hk-review">
-              <div><dt>Team</dt><dd>{snapshot.teamName || '—'}</dd><button type="button" onClick={() => go(0)}>Edit</button></div>
+              <div><dt>{solo ? 'Entry' : 'Team'}</dt><dd>{snapshot.teamName || '—'}</dd><button type="button" onClick={() => go(0)}>Edit</button></div>
               <div><dt>Problem</dt><dd><b>{snapshot.problemTitle || '—'}</b>{snapshot.problem && <><br />{snapshot.problem}</>}</dd></div>
               <div><dt>Slides</dt><dd>{snapshot.slides || savedSlides || '—'}</dd></div>
               {snapshot.idea && <div><dt>Notes</dt><dd>{snapshot.idea}</dd></div>}
               <div>
-                <dt>Members</dt>
+                <dt>{solo ? 'You' : 'Members'}</dt>
                 <dd>
                   <ul>
                     {snapshot.members.map((member, index) => (
@@ -348,32 +360,33 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
                 </dd>
                 <button type="button" onClick={() => go(1)}>Edit</button>
               </div>
+              <div><dt>Mentor</dt><dd>{snapshot.mentor ? 'Yes, please' : 'No'}</dd></div>
             </dl>
-            {edit && <p className="hk-edit-note">{edit.closesAt ? `You can keep changing the team until registration closes on ${edit.closesAt}.` : 'You can keep changing the team until registration closes.'} New members are told they are on the team.</p>}
+            {edit && <p className="hk-edit-note">{`You can keep changing ${solo ? 'your entry' : 'the team'} until registration closes${edit.closesAt ? ` on ${edit.closesAt}` : ''}.`}{solo ? '' : ' New members are told they are on the team.'}</p>}
             <div className="join-consent" data-invalid={shown.fieldErrors?.consent ? '' : undefined}>
               <input id="consent" name="consent" type="checkbox" defaultChecked={state.values?.consent === 'on'} aria-describedby={shown.fieldErrors?.consent ? 'consent-error' : 'consent-hint'} />
-              <label htmlFor="consent">Everyone in this team has agreed to take part and to follow the rules.</label>
+              <label htmlFor="consent">{solo ? 'I agree to take part and to follow the rules.' : 'Everyone in this team has agreed to take part and to follow the rules.'}</label>
               <p className="join-hint" id="consent-hint">TES keeps these details only to run the hackathon. Only the organisers see them.</p>
               {shown.fieldErrors?.consent && <p className="join-error" id="consent-error">{shown.fieldErrors.consent[0]}</p>}
             </div>
             <div className="join-consent" data-invalid={shown.fieldErrors?.showcase ? '' : undefined}>
               <input id="showcase" name="showcase" type="checkbox" defaultChecked={state.values?.showcase === 'on'} aria-describedby={shown.fieldErrors?.showcase ? 'showcase-error' : 'showcase-hint'} />
-              <label htmlFor="showcase">We agree that TES may showcase our project, including in the TES GitHub organisation, and that it may be used and built on further.</label>
-              <p className="join-hint" id="showcase-hint">This covers the code, slides and demo the team submits. Every team agrees to it to take part.</p>
+              <label htmlFor="showcase">{solo ? 'I agree that TES may showcase my project, including in the TES GitHub organisation, and that it may be used and built on further.' : 'We agree that TES may showcase our project, including in the TES GitHub organisation, and that it may be used and built on further.'}</label>
+              <p className="join-hint" id="showcase-hint">{solo ? 'This covers the code, slides and demo you submit. Everyone agrees to it to take part.' : 'This covers the code, slides and demo the team submits. Every team agrees to it to take part.'}</p>
               {shown.fieldErrors?.showcase && <p className="join-error" id="showcase-error">{shown.fieldErrors.showcase[0]}</p>}
             </div>
             {communityUrl && (
               <div className="join-consent" data-invalid={shown.fieldErrors?.community ? '' : undefined}>
                 <input id="community" name="community" type="checkbox" defaultChecked={state.values?.community === 'on'} aria-describedby={shown.fieldErrors?.community ? 'community-error' : 'community-hint'} />
-                <label htmlFor="community">Everyone in this team has joined the TES community.</label>
-                <p className="join-hint" id="community-hint">All further updates about the hackathon are shared in the TES community groups. If anyone has not joined yet, <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">join the TES community</a> first.</p>
+                <label htmlFor="community">{solo ? 'I have joined the TES community.' : 'Everyone in this team has joined the TES community.'}</label>
+                <p className="join-hint" id="community-hint">All further updates about the hackathon are shared in the TES community groups. {solo ? 'If you have not joined yet,' : 'If anyone has not joined yet,'} <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">join the TES community</a> first.</p>
                 {shown.fieldErrors?.community && <p className="join-error" id="community-error">{shown.fieldErrors.community[0]}</p>}
               </div>
             )}
             <div className="hk-step-nav hk-send">
               <button className="hk-button hk-button-quiet" type="button" onClick={() => go(1)}><ArrowLeft size={17} aria-hidden="true" /> Back</button>
               <Signature />
-              <Submit edit={Boolean(edit)} />
+              <Submit edit={Boolean(edit)} solo={solo} />
             </div>
           </fieldset>
         </form>

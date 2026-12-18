@@ -7,6 +7,7 @@ import { withGitHubData } from './github-data';
 import { withMediumStories } from './medium-data';
 import { toAnnouncement, toContributorsSection, toEvent, toDomain, toInstagramPost, toMember, toRepository, toSiteLinks, toStory, toTechNewsIssue, toYouTubeVideo } from './mappers';
 import type { SiteContent, SitePopup } from './types';
+import { describeTeamSize } from '@/lib/hackathon/options';
 
 /** Instagram posts shown under Gather. */
 const INSTAGRAM_POST_LIMIT = 4;
@@ -29,7 +30,7 @@ const popupDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 function toPopup(row: PopupRow): SitePopup {
   const facts: SitePopup['facts'] = [];
   if (row.starts_on && row.ends_on) facts.push({ icon: 'calendar', text: `Build ${popupDay.format(new Date(row.starts_on))} – ${popupDay.format(new Date(row.ends_on))}` });
-  facts.push({ icon: 'people', text: row.min_team_size === row.max_team_size ? `Teams of ${row.min_team_size}` : `Teams of ${row.min_team_size} to ${row.max_team_size}` });
+  facts.push({ icon: 'people', text: describeTeamSize(row.min_team_size, row.max_team_size) });
   if (row.finale_on) facts.push({ icon: 'cap', text: `Finale ${popupDay.format(new Date(row.finale_on))}, judged by professors` });
   const words = [row.popup_title, row.popup_body, row.popup_button_label, row.popup_button_href].join('\n');
   let hash = 0;

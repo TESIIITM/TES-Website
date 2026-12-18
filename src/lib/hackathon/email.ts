@@ -70,6 +70,8 @@ type RegistrationEmail = {
   problem: string;
   /** The name of the uploaded slides, if any. */
   slides?: string | null;
+  /** Whether the team asked for a mentor; null for teams from before the question. */
+  mentor?: boolean | null;
   members: RegisteredMember[];
   /** The leader's private edit link. */
   link: string;
@@ -88,26 +90,27 @@ type RegistrationEmail = {
  * The confirmation the team leader receives after registering, or after editing
  * the registration: the team as saved, what happens next, and the edit link.
  */
-export function registrationEmail({ leader, team, problem, slides, members, link, closesAt, shortlistOn, updated, event, community }: RegistrationEmail): Email {
+export function registrationEmail({ leader, team, problem, slides, mentor, members, link, closesAt, shortlistOn, updated, event, community }: RegistrationEmail): Email {
+  // One person on their own: the email speaks to them, not to a team.
+  const solo = members.length === 1;
   const intro = updated
-    ? `You changed your team's registration for ${event}. This is the team as it stands now.`
-    : `Your team is registered for ${event}, the TES hackathon. This is what we have.`;
+    ? solo ? `You changed your registration for ${event}. This is your entry as it stands now.` : `You changed your team's registration for ${event}. This is the team as it stands now.`
+    : solo ? `You are registered for ${event}, the TES hackathon, on your own. This is what we have.` : `Your team is registered for ${event}, the TES hackathon. This is what we have.`;
   const details: [string, string][] = [
-    ['Team', team],
+    [solo ? 'Entry' : 'Team', team],
     ['Problem', problem],
     ...(slides ? [['Slides', slides] as [string, string]] : []),
-    ...members.map((member, index): [string, string] => [index === 0 ? 'Leader' : `Member ${index + 1}`, `${member.name}\n${[member.year, member.roll, member.email].filter(Boolean).join(' · ')}`]),
+    ...members.map((member, index): [string, string] => [solo ? 'You' : index === 0 ? 'Leader' : `Member ${index + 1}`, `${member.name}\n${[member.year, member.roll, member.email].filter(Boolean).join(' · ')}`]),
+    ...(mentor == null ? [] : [['Mentor', mentor ? 'Yes, you asked for a mentor' : 'No'] as [string, string]]),
   ];
-  const editing = closesAt
-    ? `You can change the team, the problem or the members until registration closes on ${closesAt}, from your private link.`
-    : 'You can change the team, the problem or the members until registration closes, from your private link.';
-  const next = shortlistOn
-    ? `TES reads every registration and announces the shortlist on ${shortlistOn}. Shortlisted teams hear by email and phone.`
-    : 'TES reads every registration and announces the shortlist after registration closes. Shortlisted teams hear by email and phone.';
-  const keep = `Anyone with this link can change your registration, so keep it to yourself. ${updated ? 'Anyone new to the team' : 'Each member'} has been told they are on the team.`;
+  const changes = solo ? 'your entry or the problem' : 'the team, the problem or the members';
+  const editing = `You can change ${changes} until registration closes${closesAt ? ` on ${closesAt}` : ''}, from your private link.`;
+  const heard = solo ? 'If you are shortlisted, you hear by email and phone.' : 'Shortlisted teams hear by email and phone.';
+  const next = `TES reads every registration and announces the shortlist ${shortlistOn ? `on ${shortlistOn}` : 'after registration closes'}. ${heard}`;
+  const keep = `Anyone with this link can change your registration, so keep it to yourself.${solo ? '' : ` ${updated ? 'Anyone new to the team' : 'Each member'} has been told they are on the team.`}`;
   const detailText = details.map(([label, value]) => `${label}: ${value.replace(/\n/g, ' — ')}`).join('\n');
   return {
-    subject: updated ? `${team}: registration updated` : `${team} is registered for ${event}`,
+    subject: updated ? `${team}: registration updated` : solo ? `You are registered for ${event}` : `${team} is registered for ${event}`,
     text: [`Hi ${firstNameOf(leader)},`, intro, detailText, editing, link, next, ...communityText(community), keep, signOff].join('\n\n'),
     html: layout(link, leader, `${paragraph(intro)}
       ${rows(details)}

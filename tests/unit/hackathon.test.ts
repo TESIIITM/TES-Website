@@ -47,6 +47,23 @@ describe('parseRegistration', () => {
     }
   });
 
+  it('accepts a solo entry when the smallest team is 1, and reads the mentor tick', () => {
+    const solo = { minTeamSize: 1, maxTeamSize: 4 };
+    const result = parseRegistration(registration(1, { mentor: 'on' }), solo);
+    expect('data' in result && result.data.members.length).toBe(1);
+    expect('data' in result && result.data.mentor).toBe(true);
+    const without = parseRegistration(registration(2), solo);
+    expect('data' in without && without.data.mentor).toBe(false);
+    const tooMany = parseRegistration(registration(5), solo);
+    expect('fieldErrors' in tooMany && tooMany.fieldErrors.memberCount).toEqual(['Take part on your own, or in a team of up to 4.']);
+    const none = parseRegistration(registration(0), solo);
+    expect('fieldErrors' in none && none.fieldErrors.memberCount).toEqual(['Take part on your own, or in a team of up to 4.']);
+  });
+
+  it('lists the mentor tick among the form fields', () => {
+    expect(registrationFields(1)).toContain('mentor');
+  });
+
   it('accepts college email addresses only', () => {
     const result = parseRegistration(registration(2, { [memberField(1, 'email')]: 'sample@gmail.com' }), sizes);
     expect('fieldErrors' in result && result.fieldErrors[memberField(1, 'email')]).toEqual(['Use the @iiitm.ac.in address.']);
@@ -169,7 +186,7 @@ describe('hackathon settings', () => {
 
   it('describes team sizes and prize lines', () => {
     expect(describeTeamSize(2, 4)).toBe('Teams of 2 to 4');
-    expect(describeTeamSize(1, 4)).toBe('Solo or teams up to 4');
+    expect(describeTeamSize(1, 4)).toBe('Solo or teams of up to 4');
     expect(describeTeamSize(3, 3)).toBe('Teams of 3');
     expect(prizeLines('Prizes\n\n  Certificates  \n')).toEqual(['Prizes', 'Certificates']);
   });
@@ -257,6 +274,17 @@ describe('team emails', () => {
 
   it('says when the registration was changed', () => {
     expect(registrationEmail({ ...base, updated: true }).subject).toBe('Mess & Menu: registration updated');
+  });
+
+  it('speaks to a solo entrant, and shows the mentor answer when given', () => {
+    const solo = registrationEmail({ ...base, members: base.members.slice(0, 1), mentor: true });
+    expect(solo.subject).toBe('You are registered for campus/fix');
+    expect(solo.text).toContain('on your own');
+    expect(solo.text).toContain('Entry: Mess & Menu');
+    expect(solo.text).toContain('Mentor: Yes, you asked for a mentor');
+    expect(solo.text).not.toContain('has been told they are on the team');
+    expect(registrationEmail(base).text).not.toContain('Mentor:');
+    expect(registrationEmail({ ...base, mentor: false }).text).toContain('Mentor: No');
   });
 
   it('tells a member who registered them, without the edit link', () => {

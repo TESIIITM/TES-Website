@@ -17,17 +17,17 @@ export async function GET() {
   const { supabase } = await requireAdmin();
   const { data: teams, error } = await supabase
     .from('hackathon_teams')
-    .select('name, status, problem, idea, idea_slides_name, showcase_agreed_at, community_joined_at, created_at, hackathon_members(position, name, roll_number, year_of_study, email, phone, github)')
+    .select('name, status, problem, idea, idea_slides_name, showcase_agreed_at, community_joined_at, wants_mentor, created_at, hackathon_members(position, name, roll_number, year_of_study, email, phone, github)')
     .order('created_at', { ascending: true })
     .order('position', { referencedTable: 'hackathon_members' });
   if (error) return new Response('The registrations could not be loaded.', { status: 500 });
 
-  const header = ['Team', 'Status', 'Registered', 'Role', 'Name', 'Roll number', 'Year', 'Email', 'Phone', 'GitHub', 'Problem', 'Idea', 'Slides', 'Showcase agreed', 'Joined community'];
+  const header = ['Team', 'Status', 'Registered', 'Role', 'Name', 'Roll number', 'Year', 'Email', 'Phone', 'GitHub', 'Problem', 'Idea', 'Slides', 'Showcase agreed', 'Joined community', 'Wants a mentor'];
   const rows = teams.flatMap((team) => team.hackathon_members.map((member) => [
     team.name,
     hackathonStatusLabel(team.status),
     team.created_at.slice(0, 10),
-    member.position === 0 ? 'Leader' : 'Member',
+    team.hackathon_members.length === 1 ? 'Solo' : member.position === 0 ? 'Leader' : 'Member',
     member.name,
     member.roll_number,
     yearLabel(member.year_of_study),
@@ -39,6 +39,7 @@ export async function GET() {
     team.idea_slides_name,
     team.showcase_agreed_at?.slice(0, 10) ?? '',
     team.community_joined_at?.slice(0, 10) ?? '',
+    team.wants_mentor == null ? 'Not asked' : team.wants_mentor ? 'Yes' : 'No',
   ]));
   // The byte order mark lets Excel read the names as UTF-8.
   const csv = '﻿' + [header, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');

@@ -207,14 +207,14 @@ isOneToOne: false
                   ]
                 },"hackathon_teams": {
                   Row: {
-                    "admin_notes": string | null,"community_joined_at": string | null,"created_at": string,"edit_token": string,"email_error": string | null,"email_status": string | null,"id": string,"idea": string | null,"idea_slides_name": string | null,"idea_slides_path": string | null,"name": string,"problem": string,"problem_title": string | null,"showcase_agreed_at": string | null,"status": string,"updated_at": string
+                    "admin_notes": string | null,"community_joined_at": string | null,"created_at": string,"edit_token": string,"email_error": string | null,"email_status": string | null,"id": string,"idea": string | null,"idea_slides_name": string | null,"idea_slides_path": string | null,"name": string,"problem": string,"problem_title": string | null,"showcase_agreed_at": string | null,"wants_mentor": boolean | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_notes"?: string | null,"community_joined_at"?: string | null,"created_at"?: string,"edit_token": string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string | null,"idea_slides_name"?: string | null,"idea_slides_path"?: string | null,"name": string,"problem": string,"problem_title"?: string | null,"showcase_agreed_at"?: string | null,"status"?: string,"updated_at"?: string
+                    "admin_notes"?: string | null,"community_joined_at"?: string | null,"created_at"?: string,"edit_token": string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string | null,"idea_slides_name"?: string | null,"idea_slides_path"?: string | null,"name": string,"problem": string,"problem_title"?: string | null,"showcase_agreed_at"?: string | null,"wants_mentor"?: boolean | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "admin_notes"?: string | null,"community_joined_at"?: string | null,"created_at"?: string,"edit_token"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string | null,"idea_slides_name"?: string | null,"idea_slides_path"?: string | null,"name"?: string,"problem"?: string,"problem_title"?: string | null,"showcase_agreed_at"?: string | null,"status"?: string,"updated_at"?: string
+                    "admin_notes"?: string | null,"community_joined_at"?: string | null,"created_at"?: string,"edit_token"?: string,"email_error"?: string | null,"email_status"?: string | null,"id"?: string,"idea"?: string | null,"idea_slides_name"?: string | null,"idea_slides_path"?: string | null,"name"?: string,"problem"?: string,"problem_title"?: string | null,"showcase_agreed_at"?: string | null,"wants_mentor"?: boolean | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

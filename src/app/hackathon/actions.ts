@@ -37,10 +37,10 @@ async function takenErrors(client: Client, data: Parsed, ownTeam: string | null)
     return 'failed';
   }
   const fieldErrors: Record<string, string[]> = {};
-  if (takenTeam.data.length > 0) fieldErrors.teamName = ['Another team already has this name.'];
+  if (takenTeam.data.length > 0) fieldErrors.teamName = ['Another entry already has this name.'];
   data.members.forEach((member, index) => {
-    if (takenMembers.data.some((row) => row.roll_number === member.rollNumber)) fieldErrors[memberField(index, 'rollNumber')] = ['This roll number is already registered with a team.'];
-    if (takenMembers.data.some((row) => row.email === member.email)) fieldErrors[memberField(index, 'email')] = ['This email is already registered with a team.'];
+    if (takenMembers.data.some((row) => row.roll_number === member.rollNumber)) fieldErrors[memberField(index, 'rollNumber')] = ['This roll number is already registered.'];
+    if (takenMembers.data.some((row) => row.email === member.email)) fieldErrors[memberField(index, 'email')] = ['This email is already registered.'];
   });
   return fieldErrors;
 }
@@ -121,12 +121,12 @@ export async function registerTeam(_previous: FormState, formData: FormData): Pr
 
   const token = newQuestionToken();
   const { data: teamId, error } = await client.rpc('register_hackathon_team', {
-    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, community_joined: data.community, edit_token: token },
+    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, community_joined: data.community, wants_mentor: data.mentor, edit_token: token },
     members: memberRows(data),
   });
   if (error || !teamId) {
     // Someone registered the same details a moment ago.
-    if (error?.code === UNIQUE_VIOLATION) return failed('Someone in this team, or the team name, was registered just now. Check the details and try again.', values);
+    if (error?.code === UNIQUE_VIOLATION) return failed('Someone here, or this name, was registered just now. Check the details and try again.', values);
     console.error('Hackathon registration failed:', error?.code, error?.message);
     return failed('Your registration could not be saved. Try again in a few minutes.', values);
   }
@@ -142,7 +142,7 @@ export async function registerTeam(_previous: FormState, formData: FormData): Pr
 export async function updateTeam(token: string, _previous: FormState, formData: FormData): Promise<FormState> {
   if (!TEAM_TOKEN.test(token)) return failed('This link is not valid.');
   const ready = await openRegistration();
-  if ('status' in ready) return failed('Registration has closed, so the team can no longer be changed here. Ask the organisers from the hackathon page.');
+  if ('status' in ready) return failed('Registration has closed, so the registration can no longer be changed here. Ask the organisers from the hackathon page.');
   const { settings, client } = ready;
 
   const values = readValues(formData, registrationFields(settings.max_team_size));
@@ -156,15 +156,15 @@ export async function updateTeam(token: string, _previous: FormState, formData: 
 
   const taken = await takenErrors(client, data, team.id);
   if (taken === 'failed') return failed('Your changes could not be saved. Try again in a few minutes.', values);
-  if (Object.keys(taken).length > 0) return { status: 'error', message: 'Some of these details are already registered with another team.', fieldErrors: taken, values };
+  if (Object.keys(taken).length > 0) return { status: 'error', message: 'Some of these details are already registered with another entry.', fieldErrors: taken, values };
 
   const { error } = await client.rpc('update_hackathon_team', {
     token,
-    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, community_joined: data.community },
+    team: { name: data.teamName, problem_title: data.problemTitle, problem: data.problem, idea: data.idea, idea_slides_path: data.ideaSlidesPath, idea_slides_name: data.ideaSlidesName, community_joined: data.community, wants_mentor: data.mentor },
     members: memberRows(data),
   });
   if (error) {
-    if (error.code === UNIQUE_VIOLATION) return failed('Someone in this team, or the team name, was registered by another team just now. Check the details and try again.', values);
+    if (error.code === UNIQUE_VIOLATION) return failed('Someone here, or this name, was registered by another entry just now. Check the details and try again.', values);
     console.error('Hackathon team update failed:', error.code, error.message);
     return failed('Your changes could not be saved. Try again in a few minutes.', values);
   }

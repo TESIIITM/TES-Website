@@ -43,6 +43,8 @@ const team = z.object({
   showcase: z.literal(true, { error: 'Please agree to register.' }),
   // Asked only once an admin has set the community link; parseRegistration requires it then.
   community: z.boolean(),
+  // An optional tick: the team would like a TES mentor.
+  mentor: z.boolean(),
 });
 
 export type HackathonMember = z.output<typeof member>;
@@ -52,9 +54,15 @@ const MEMBER_FIELDS = ['name', 'rollNumber', 'email', 'yearOfStudy', 'github'] a
 
 /** Every form field a registration can send, for `readValues`. */
 export function registrationFields(maxTeamSize: number): string[] {
-  const fields = ['teamName', 'problemTitle', 'problem', 'idea', 'ideaSlidesPath', 'ideaSlidesName', 'leaderPhone', 'consent', 'showcase', 'community', 'memberCount'];
+  const fields = ['teamName', 'problemTitle', 'problem', 'idea', 'ideaSlidesPath', 'ideaSlidesName', 'leaderPhone', 'consent', 'showcase', 'community', 'mentor', 'memberCount'];
   for (let index = 0; index < maxTeamSize; index++) fields.push(...MEMBER_FIELDS.map((field) => memberField(index, field)));
   return fields;
+}
+
+/** What to say when the number of people is outside the allowed range. */
+function teamSizeError(min: number, max: number): string {
+  if (min === max) return min === 1 ? 'Entries are solo: one person each.' : `Teams have ${min} members.`;
+  return min === 1 ? `Take part on your own, or in a team of up to ${max}.` : `Teams have ${min} to ${max} members.`;
 }
 
 /**
@@ -71,11 +79,11 @@ export function parseRegistration(
 
   const count = Number(values.memberCount);
   if (!Number.isInteger(count) || count < minTeamSize || count > maxTeamSize) {
-    add('memberCount', minTeamSize === maxTeamSize ? `Teams have ${minTeamSize} members.` : `Teams have ${minTeamSize} to ${maxTeamSize} members.`);
+    add('memberCount', teamSizeError(minTeamSize, maxTeamSize));
   }
   const memberCount = Math.min(Math.max(Number.isInteger(count) ? count : minTeamSize, 1), maxTeamSize);
 
-  const teamResult = team.safeParse({ idea: '', ideaSlidesPath: '', ideaSlidesName: '', ...values, consent: values.consent === 'on', showcase: values.showcase === 'on', community: values.community === 'on' });
+  const teamResult = team.safeParse({ idea: '', ideaSlidesPath: '', ideaSlidesName: '', ...values, consent: values.consent === 'on', showcase: values.showcase === 'on', community: values.community === 'on', mentor: values.mentor === 'on' });
   if (!teamResult.success) for (const issue of teamResult.error.issues) add(String(issue.path[0]), issue.message);
   if (communityRequired && values.community !== 'on') add('community', COMMUNITY_ERROR);
   // The idea in words, or as slides (new ones, or ones kept from an earlier save). The database asks the same.
