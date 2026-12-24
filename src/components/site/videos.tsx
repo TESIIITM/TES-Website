@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { ArrowUpRight, Play } from 'lucide-react';
 import type { YouTubeVideo } from '@/lib/content/types';
 import { youtubeWatchUrl } from '@/lib/youtube';
+import { ExternalLink } from './external-link';
 
 /**
  * Videos under the Learn panel. Each shows its stored thumbnail until a visitor
@@ -37,7 +38,7 @@ export function Videos({ videos }: { videos: YouTubeVideo[] }) {
               )}
             </div>
             {video.channel && <span className="video-channel">{video.channel}</span>}
-            <h4><a href={youtubeWatchUrl(video.videoId)} target="_blank" rel="noopener noreferrer">{video.title} <ArrowUpRight size={16} /></a></h4>
+            <h4><ExternalLink href={youtubeWatchUrl(video.videoId)}>{video.title} <ArrowUpRight size={16} /></ExternalLink></h4>
           </li>
         ))}
       </ul>

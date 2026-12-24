@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { ArrowUpRight, CircleDot, GitCommitHorizontal, GitFork, Star, Users } from 'lucide-react';
 import { formatCount, formatStoryDate } from '@/lib/format';
 import type { ContributorsSection, RepoStats, Repository } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 import { Orbit } from './orbit';
 import { SectionHead } from './section-head';
 
@@ -47,7 +48,7 @@ export function Projects({ repositories }: { repositories: Repository[] }) {
       <ul className="project-grid">
         {repositories.map((repository) => (
           <li key={repository.id}>
-            <a className="project-card" href={repositoryUrl(repository)} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="project-card" href={repositoryUrl(repository)}>
               <span className="project-name">{repository.fullName}</span>
               <h4>{repository.title} <ArrowUpRight size={16} /></h4>
               {repository.description && <p>{repository.description}</p>}
@@ -56,7 +57,7 @@ export function Projects({ repositories }: { repositories: Repository[] }) {
                 {repository.stats && <span><Star size={13} /> {formatCount(repository.stats.stars)}</span>}
                 {repository.stats && <span><GitFork size={13} /> {formatCount(repository.stats.forks)}</span>}
               </span>
-            </a>
+            </ExternalLink>
           </li>
         ))}
       </ul>
@@ -72,10 +73,10 @@ export function Contributors({ section }: { section: ContributorsSection }) {
       <ul className="contributor-grid">
         {section.people.map((person, index) => (
           <li key={person.login} style={{ '--i': index } as CSSProperties}>
-            <a href={person.profileUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink href={person.profileUrl}>
               <span className="avatar-ring"><Orbit count={20} /><Image src={person.avatarUrl} alt="" width={72} height={72} sizes="72px" /></span>
               <strong>{person.login}</strong>
-            </a>
+            </ExternalLink>
           </li>
         ))}
       </ul>

@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarDays, CircleDot, Megaphone } from 'lucide-react';
 import { announcementTitle, formatStoryDate, splitEvents } from '@/lib/format';
 import type { Announcement, InstagramPost, SiteEvent } from '@/lib/content/types';
 import { EventList } from './event-list';
+import { ExternalLink } from './external-link';
 import { InstagramPosts } from './instagram-posts';
 
 /** Announcements after the featured one, listed under it. */
@@ -28,7 +29,7 @@ export function GatherPanel({ announcements, events, today, instagramPosts, inst
                 <div>
                   <h5>{announcementTitle(item)}</h5>
                   <p>{item.summary}</p>
-                  {item.primaryAction && <p className="ruled-row-meta"><a href={item.primaryAction.url} target="_blank" rel="noopener noreferrer">{item.primaryAction.label}</a></p>}
+                  {item.primaryAction && <p className="ruled-row-meta"><ExternalLink href={item.primaryAction.url}>{item.primaryAction.label}</ExternalLink></p>}
                 </div>
               </li>
             ))}
@@ -57,8 +58,8 @@ function FeaturedAnnouncement({ announcement }: { announcement: Announcement }) 
       {details && <details><summary>How it works <span>＋</span></summary><p>{details}</p></details>}
       {(primaryAction || secondaryAction) && (
         <div className="event-actions">
-          {primaryAction && <a className="pill-button pill-primary" href={primaryAction.url} target="_blank" rel="noopener noreferrer">{primaryAction.label} <ArrowUpRight size={18} /></a>}
-          {secondaryAction && <a className="pill-button" href={secondaryAction.url} target="_blank" rel="noopener noreferrer">{secondaryAction.label} <ArrowUpRight size={16} /></a>}
+          {primaryAction && <ExternalLink className="pill-button pill-primary" href={primaryAction.url}>{primaryAction.label} <ArrowUpRight size={18} /></ExternalLink>}
+          {secondaryAction && <ExternalLink className="pill-button" href={secondaryAction.url}>{secondaryAction.label} <ArrowUpRight size={16} /></ExternalLink>}
         </div>
       )}
     </div>
@@ -72,7 +73,7 @@ function NoAnnouncements({ instagramUrl }: { instagramUrl: string }) {
       <h3>Stay<br /><em>tuned.</em></h3>
       <p>There is nothing open right now. Follow the society for the next event, workshop, or call for writers.</p>
       <div className="event-actions">
-        <a className="pill-button" href={instagramUrl} target="_blank" rel="noopener noreferrer">Follow on Instagram <ArrowUpRight size={16} /></a>
+        <ExternalLink className="pill-button" href={instagramUrl}>Follow on Instagram <ArrowUpRight size={16} /></ExternalLink>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { BookMarked, Scale } from 'lucide-react';
 import type { ContributorsSection, Repository, SiteLinks } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 import { Contributors, Language, Projects, RepoStatsRow, repositoryUrl } from './github-sections';
 
 type Props = { links: SiteLinks; repositories: Repository[]; contributors: ContributorsSection | null };
@@ -36,7 +37,7 @@ export function BuildPanel({ links, repositories, contributors }: Props) {
         <div className="repo-card-main">
           <div className="repo-head">
             <BookMarked size={18} aria-hidden="true" />
-            <a href={featured ? repositoryUrl(featured) : links.repository} target="_blank" rel="noopener noreferrer">{owner} / <strong>{name}</strong></a>
+            <ExternalLink href={featured ? repositoryUrl(featured) : links.repository}>{owner} / <strong>{name}</strong></ExternalLink>
             <span className="repo-chip">Public</span>
             <span className="repo-chip is-featured">Featured</span>
           </div>
@@ -50,8 +51,8 @@ export function BuildPanel({ links, repositories, contributors }: Props) {
           )}
           {featured?.stats && <RepoStatsRow stats={featured.stats} />}
           <div className="repo-actions">
-            <a className="pill-button pill-primary" href={featured ? repositoryUrl(featured) : links.repository} target="_blank" rel="noopener noreferrer">Explore repository</a>
-            <a className="pill-button" href={links.contributionGuide} target="_blank" rel="noopener noreferrer">Contribution guide</a>
+            <ExternalLink className="pill-button pill-primary" href={featured ? repositoryUrl(featured) : links.repository}>Explore repository</ExternalLink>
+            <ExternalLink className="pill-button" href={links.contributionGuide}>Contribution guide</ExternalLink>
           </div>
         </div>
         <BranchArt />

@@ -1,5 +1,6 @@
 import type { SiteEvent } from '@/lib/content/types';
 import { formatStoryDates } from '@/lib/format';
+import { ExternalLink } from './external-link';
 
 /**
  * Events as ruled rows, like the reading list under Learn: the date on the
@@ -21,7 +22,7 @@ export function EventList({ events, headingLevel = 3 }: { events: SiteEvent[]; h
                 <p className="ruled-row-meta">
                   {place}
                   {place && event.link && ' · '}
-                  {event.link && <a href={event.link.url} target="_blank" rel="noopener noreferrer">{event.link.label}</a>}
+                  {event.link && <ExternalLink href={event.link.url}>{event.link.label}</ExternalLink>}
                 </p>
               )}
             </div>

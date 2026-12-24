@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { initials } from '@/lib/format';
 import type { Member } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 import { Orbit } from './orbit';
 
 export function PersonCard({ member }: { member: Member }) {
@@ -17,6 +18,6 @@ export function PersonCard({ member }: { member: Member }) {
     </>
   );
   return member.linkedinUrl
-    ? <a className="person-card" href={member.linkedinUrl} target="_blank" rel="noopener noreferrer">{body}</a>
+    ? <ExternalLink className="person-card" href={member.linkedinUrl}>{body}</ExternalLink>
     : <div className="person-card">{body}</div>;
 }
