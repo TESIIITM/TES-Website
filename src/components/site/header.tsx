@@ -6,6 +6,7 @@ import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { Github } from '@/components/brand-icons';
 import { useBrowserStore } from '@/lib/browser-store';
 import { themeStore } from '@/lib/theme-store';
+import { ExternalLink } from './external-link';
 import type { Navigate, Panel } from './navigation';
 import { NeedleIcon } from './needle-icon';
 
@@ -67,7 +68,7 @@ export function Header({ navigate, onCommand, githubUrl, panel }: Props) {
         <button className="header-round theme-button" aria-label={`Switch to ${nextTheme} theme`} onClick={() => themeStore.set(nextTheme)}>
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-        <a className="header-round header-github" href={githubUrl} target="_blank" rel="noopener noreferrer" aria-label="The Enigma Society on GitHub"><Github size={18} /></a>
+        <ExternalLink className="header-round header-github" href={githubUrl} label="The Enigma Society on GitHub"><Github size={18} /></ExternalLink>
         <a className="header-join" href="/join">Join TES<span className="join-knob" aria-hidden="true"><NeedleIcon /></span></a>
         <button className="header-round menu-button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
           {open ? <X size={21} /> : <Menu size={21} />}

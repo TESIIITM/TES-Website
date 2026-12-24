@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy } from 'lucide-react';
+import { ExternalLink } from '@/components/site/external-link';
 import { initialFormState, type FieldErrors, type FormState } from '@/lib/admin/form-state';
 import { COMMUNITY_ERROR, IDEA_MAX, IIITM_EMAIL_DOMAIN, PROBLEM_MAX, PROBLEM_TITLE_MAX, memberField } from '@/lib/hackathon/options';
 import { YEARS, yearLabel } from '@/lib/recruitment/options';
@@ -265,7 +266,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
             : 'We have emailed your team leader a confirmation, and told each member they are on the team. Until registration closes, the team can be changed from this private link, which is in the email too:'}</p>
           {state.secret && <EditLink path={state.secret} />}
           <p className="hk-done-note">Keep the link to yourself: anyone with it can change the registration. {solo ? 'If you are shortlisted, you hear by email and phone.' : 'Shortlisted teams hear by email and phone.'}</p>
-          {communityUrl && <p className="hk-done-note">All further updates are shared in the TES community groups. Not in yet? <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">Join the TES community</a>.</p>}
+          {communityUrl && <p className="hk-done-note">All further updates are shared in the TES community groups. Not in yet? <ExternalLink className="hk-inline-link" href={communityUrl}>Join the TES community</ExternalLink>.</p>}
         </section>
         <div className="hk-pass-wrap">{pass}</div>
       </div>
@@ -379,7 +380,7 @@ export function RegistrationForm({ title, minTeamSize, maxTeamSize, finale, comm
               <div className="join-consent" data-invalid={shown.fieldErrors?.community ? '' : undefined}>
                 <input id="community" name="community" type="checkbox" defaultChecked={state.values?.community === 'on'} aria-describedby={shown.fieldErrors?.community ? 'community-error' : 'community-hint'} />
                 <label htmlFor="community">{solo ? 'I have joined the TES community.' : 'Everyone in this team has joined the TES community.'}</label>
-                <p className="join-hint" id="community-hint">All further updates about the hackathon are shared in the TES community groups. {solo ? 'If you have not joined yet,' : 'If anyone has not joined yet,'} <a className="hk-inline-link" href={communityUrl} target="_blank" rel="noopener noreferrer">join the TES community</a> first.</p>
+                <p className="join-hint" id="community-hint">All further updates about the hackathon are shared in the TES community groups. {solo ? 'If you have not joined yet,' : 'If anyone has not joined yet,'} <ExternalLink className="hk-inline-link" href={communityUrl}>join the TES community</ExternalLink> first.</p>
                 {shown.fieldErrors?.community && <p className="join-error" id="community-error">{shown.fieldErrors.community[0]}</p>}
               </div>
             )}

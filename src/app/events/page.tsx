@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { EventList } from '@/components/site/event-list';
+import { ExternalLink } from '@/components/site/external-link';
 import { getSiteContent } from '@/lib/content/queries';
 import { indiaToday, splitEvents } from '@/lib/format';
 
@@ -39,7 +40,7 @@ export default async function EventsPage() {
           {upcoming.length > 0 ? <EventList events={upcoming} /> : (
             <p className="events-empty">
               Nothing is scheduled right now. The next event is announced on Instagram first.{' '}
-              <a href={content.links.instagram} target="_blank" rel="noopener noreferrer">Follow TES on Instagram</a>
+              <ExternalLink href={content.links.instagram}>Follow TES on Instagram</ExternalLink>
             </p>
           )}
         </section>

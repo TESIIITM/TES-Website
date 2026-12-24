@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Instagram } from '@/components/brand-icons';
 import { formatStoryDate } from '@/lib/format';
 import type { InstagramPost } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 
 type Props = { posts: InstagramPost[]; instagramUrl: string };
 
@@ -12,12 +13,12 @@ export function InstagramPosts({ posts, instagramUrl }: Props) {
     <div className="instagram-strip">
       <div className="instagram-strip-head">
         <h4 className="strip-label"><Instagram size={15} aria-hidden="true" /> On Instagram</h4>
-        <a className="pill-button" href={instagramUrl} target="_blank" rel="noopener noreferrer">Follow the society <ArrowUpRight size={16} /></a>
+        <ExternalLink className="pill-button" href={instagramUrl}>Follow the society <ArrowUpRight size={16} /></ExternalLink>
       </div>
       <ul className="instagram-grid">
         {posts.map((post) => (
           <li key={post.id}>
-            <a className="instagram-card" href={post.url} target="_blank" rel="noopener noreferrer" aria-label={post.caption ? undefined : `Instagram post from ${formatStoryDate(post.postedOn)}`}>
+            <ExternalLink className="instagram-card" href={post.url} label={post.caption ? undefined : `Instagram post from ${formatStoryDate(post.postedOn)}`}>
               <div className="instagram-image">
                 {post.imageUrl
                   ? <Image src={post.imageUrl} alt="" fill sizes="(max-width: 620px) 45vw, (max-width: 1100px) 22vw, 340px" />
@@ -25,7 +26,7 @@ export function InstagramPosts({ posts, instagramUrl }: Props) {
               </div>
               <span>{formatStoryDate(post.postedOn)}</span>
               {post.caption && <p>{post.caption}</p>}
-            </a>
+            </ExternalLink>
           </li>
         ))}
       </ul>

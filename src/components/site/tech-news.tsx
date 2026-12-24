@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
 import { formatStoryDate, ordinal } from '@/lib/format';
 import type { TechNewsIssue } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 import { SectionHead } from './section-head';
 
 function hostname(url: string) {
@@ -19,7 +20,7 @@ export function TechNews({ issue }: { issue: TechNewsIssue }) {
       <ol className="news-grid">
         {issue.items.map((item, index) => (
           <li key={item.id}>
-            <a className="news-card" href={item.url} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="news-card" href={item.url}>
               <div className="news-image">
                 {item.imageUrl ? (
                   <>
@@ -32,7 +33,7 @@ export function TechNews({ issue }: { issue: TechNewsIssue }) {
               <span className="news-meta"><b>{ordinal(index + 1)}</b>{item.source ?? hostname(item.url)}</span>
               <h3>{item.title} <ArrowUpRight size={18} /></h3>
               {item.summary && <p>{item.summary}</p>}
-            </a>
+            </ExternalLink>
           </li>
         ))}
       </ol>

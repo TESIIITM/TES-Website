@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { SiteLinks } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 import type { Navigate } from './navigation';
 import { NeedleIcon } from './needle-icon';
 import { SectionHead } from './section-head';
@@ -35,7 +36,7 @@ export function JoinPath({ navigate, links }: Props) {
                   <div className="join-actions">
                     <a className="pill-button pill-primary" href="/join">Join TES<span className="join-knob" aria-hidden="true"><NeedleIcon /></span></a>
                     <a className="pill-button" href="#build" onClick={(event) => { event.preventDefault(); navigate('build'); }}>Explore projects</a>
-                    <a className="inline-link" href={links.contributionGuide} target="_blank" rel="noopener noreferrer">Contribution guide <ArrowUpRight size={15} /></a>
+                    <ExternalLink className="inline-link" href={links.contributionGuide}>Contribution guide <ArrowUpRight size={15} /></ExternalLink>
                   </div>
                 )}
               </li>

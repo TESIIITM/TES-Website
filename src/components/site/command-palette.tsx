@@ -6,6 +6,7 @@ import { ArrowDownRight, ArrowUpRight, Compass, Search, X } from 'lucide-react';
 import { Github } from '@/components/brand-icons';
 import { ordinal } from '@/lib/format';
 import type { SiteLinks } from '@/lib/content/types';
+import { ExternalLink } from './external-link';
 import type { Navigate } from './navigation';
 
 type Action = { label: string; detail: string; group: string; target: string; external?: boolean };
@@ -74,7 +75,7 @@ export function CommandPalette({ onOpenChange, navigate, links, featuredEvent }:
               </button>
             )) : <p className="command-empty">No route found. Try “build”, “learn”, or “people”.</p>}
           </div>
-          <div className="command-foot"><span><kbd>↑</kbd><kbd>↓</kbd> TO NAVIGATE <kbd>↵</kbd> TO OPEN</span><a href={links.github} target="_blank" rel="noopener noreferrer"><Github size={15} /> OPEN SOURCE</a></div>
+          <div className="command-foot"><span><kbd>↑</kbd><kbd>↓</kbd> TO NAVIGATE <kbd>↵</kbd> TO OPEN</span><ExternalLink href={links.github}><Github size={15} /> OPEN SOURCE</ExternalLink></div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
